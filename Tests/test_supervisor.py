@@ -9,6 +9,7 @@ from pathlib import Path
 
 from GameFactory.Supervisor.queue_manager import QuotaAwareSupervisor, TaskQueueStore
 from GameFactory.Supervisor.quota import check_model_group_ready, parse_agy_usage_json
+from GameFactory.Supervisor.router import route_prompt
 
 SAMPLE_AGY_USAGE_JSON = json.dumps(
     {
@@ -179,6 +180,60 @@ class TestQuotaSupervisor(unittest.TestCase):
             )
             res = sup.step(dry_run=True)
             self.assertEqual(res["action"], "DRY_RUN_READY")
+
+    def test_dynamic_router_classifies_all_tiers(self) -> None:
+        snap = parse_agy_usage_json(SAMPLE_LIVE_AGY_161_JSON)
+
+        r_docs = route_prompt("Update README.md with setup instructions", snap)
+        self.assertEqual(r_docs.model_id, "gemini-4-hydrogen-medium")
+
+        r_code = route_prompt("Implement the BallSpawner MonoBehaviour in C#", snap)
+        self.assertEqual(r_code.model_id, "gemini-4-carbon-medium")
+
+        r_arch = route_prompt("Design the monetization strategy and GDD for Game-002", snap)
+        self.assertEqual(r_arch.model_id, "gemini-4-neon-high")
+
+        r_orch = route_prompt("Orchestrate the end-to-end build pipeline for Game-001", snap)
+        self.assertEqual(r_orch.model_id, "gemini-pro-orchestrator-neon")
+
+        r_qa = route_prompt("Audit Game-001 scripts for GC allocations and memory leaks", snap)
+        self.assertEqual(r_qa.model_id, "claude-sonnet-5-5-medium")
+
+        r_deadlock = route_prompt("Investigate this physics thread deadlock root cause", snap)
+        self.assertEqual(r_deadlock.model_id, "claude-opus-5-5-high")
+
+    def test_dynamic_router_fails_over_when_gemini_is_exhausted(self) -> None:
+        low_gemini_json = json.dumps(
+            {
+                "status": "SUCCESS",
+                "command": {
+                    "name": "usage",
+                    "data": {
+                        "groups": [
+                            {
+                                "name": "Gemini Models",
+                                "buckets": [
+                                    {"id": "gemini-5h", "window": "5h", "remaining_fraction": 0.05},
+                                    {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.80},
+                                ],
+                            },
+                            {
+                                "name": "Claude and GPT models",
+                                "buckets": [
+                                    {"id": "3p-5h", "window": "5h", "remaining_fraction": 1.0},
+                                    {"id": "3p-weekly", "window": "weekly", "remaining_fraction": 1.0},
+                                ],
+                            },
+                        ]
+                    },
+                },
+            }
+        )
+        snap = parse_agy_usage_json(low_gemini_json)
+        res = route_prompt("Implement the TouchAimController script in Unity C#", snap)
+        self.assertTrue(res.allowed)
+        self.assertTrue(res.used_fallback)
+        self.assertEqual(res.model_id, "claude-sonnet-5-5-medium")
 
 
 if __name__ == "__main__":
