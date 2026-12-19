@@ -31,6 +31,7 @@ You are the primary AI engineering collaborator for **Project GF (Game Farm)**, 
 * **Portrait Safe Area:** Always respect mobile screen notches/cutouts (`Screen.safeArea`) and portrait 9:16–20:9 aspect ratios.
 * **Headless Verification:** Verify C# compilation and EditMode/PlayMode tests via Unity CLI batchmode before declaring a Unity milestone done.
 
-## 5. State Recovery & Git Checkpointing
-* Update `PROJECT_STATE.md` after every meaningful milestone so any future session (after quota reset or model switch) can resume cleanly with zero guesswork.
-* Commit logical, tested checkpoints to Git with clear messages. Never mix unrelated experiments into one commit.
+## 5. Mandatory Git Tracking & State Recovery
+* **Every Single Change Goes Into Git:** Every script, doc, rule, skill, test, and game file created for Project GF **must** reside inside `C:\Project-GF` and be committed to Git before ending the milestone (never leave work untracked or only in scratch folders).
+* **Remote Push Discipline:** Once the founder connects the GitHub `origin` remote, push verified commits automatically (`git push`), while never force-pushing or rewriting history without explicit approval.
+* **Recovery Ledger:** Update `PROJECT_STATE.md` after every meaningful milestone so any future session (after quota reset or model switch) can resume cleanly with zero guesswork.
