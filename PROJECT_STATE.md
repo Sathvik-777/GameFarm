@@ -21,7 +21,7 @@
   - Antigravity progressive-disclosure specialist skills under `.agents/skills/` (6 roles: `game-designer`, `unity-developer`, `qa-reviewer`, `analytics-monetisation`, `asset-pipeline`, `marketing-ua`).
 - [x] **Phase-1 Python Quota-Aware Supervisor & Dynamic Model Router (`GameFactory/Supervisor/`):**
   - Implemented `quota.py`, `queue_manager.py`, `router.py`, `cli.py`, and `gf-ask.cmd` + `Tests/test_supervisor.py` (7/7 unit tests passing; verified live against `agy usage --json` and `agy models`).
-- [x] **Mandatory Git Tracking Rule Enforced:** Added `.agents/rules/git-discipline.md` and updated `AGENTS.md` so every change in `C:\Project-GF` is committed and synced once the GitHub remote URL is attached.
+- [x] **Mandatory Git Tracking Rule Enforced & GitHub Remote Live:** Added `.agents/rules/git-discipline.md`, updated `AGENTS.md`, linked `origin` to `https://github.com/Sathvik-777/GameFarm.git`, and verified browser-authenticated push to `origin/main` via Windows Credential Manager.
 - [x] **Market Research & `Game-001` Concept Selection:**
   - Researched 2025–2026 Android casual retention, AdMob IAA eCPM/ARPDAU, and 2026 Google Play rules (API 36, 16 KB page alignment, 12-tester/14-day Closed Test, Firebase Hosting `app-ads.txt`, UMP consent).
   - Scored 3 concepts; selected **Concept #1: *PRISM RICOCHET*** (93/100 — One-Thumb Trajectory Brick-Breaker × Roguelite Synergy Draft).
