@@ -5,7 +5,7 @@
 ---
 
 ## 1. Current Phase
-**Week 2 — `Game-001` Native Unity Core Build** *(First native Android APK built; awaiting on-device playtest)*
+**Week 2/3 — `Game-001` On-Device Playtest & `Game-002` (*Lanternbound*) Story Prototype** *(Playable HTML5 vertical slice ready for founder playtest before Unity 6 port)*
 
 ## 2. Completed Work
 - [x] **Workspace & Environment Audit:** Verified Windows 11 (`C:\` 365.6 GB free), Python `3.11.9`, VS Code, Antigravity Desktop App + `agentapi.bat`.
@@ -33,9 +33,14 @@
   - Pure C# zero-allocation `ArenaSimulation` (pooled blocks/orbs/FX, sub-stepped physics, 6 synergies, revive, draft) + `PrismGameController` presentation, procedural sprites & PCM audio, `SafeAreaFitter`, `IAdService` (Google test IDs only) / `IAnalyticsService` mocks.
   - Code-first `PrismRicochetSceneBootstrapper` generates `MainScene.unity` + PlayerSettings (Force Text, Visible Meta, portrait, `com.projectgf.prismricochet`, Min API 26 / Target API 36, IL2CPP ARM64).
   - **EditMode tests: 8/8 passing** (headless). **Debug APK built:** `Games/Game-001/Builds/Android/PrismRicochet.apk` (~15.5 MB, git-ignored; rebuild with `Shared/Tools/build-game-001.ps1 -Action Apk`).
+- [x] **`Game-002` (*Lanternbound*) Concept Selection, Story Bible & Playable HTML5 Prototype (`Games/Game-002-Prototype/`):**
+  - Pitched 3 original portrait Adventure RPG concepts (*Lanternbound* 94/100, *Clockwork Courier* 89/100, *Tidebreaker's Oath* 86/100); founder delegated selection → chose **Concept #1: *LANTERNBOUND***.
+  - Wrote Story Bible & GDD (`Games/Game-002-Prototype/GDD.md`) covering Chapter I (*The Bottled Dawn*), 5 interconnected rooms, 3 branching NPCs, Flame-Stance combat, 5 Lenses, 3 Charms, 3 Endings, and AdMob/Firebase hooks.
+  - Built self-contained 60 FPS HTML5 Canvas + procedural WebAudio vertical slice (`Games/Game-002-Prototype/index.html`) with dynamic lantern light-in-fog rendering, tap/drag/WASD exploration, branching dialogue with mechanical consequences, quests, inventory/gear, 2-phase Glass Warden boss fight, simulated Rewarded Ads, and live mock telemetry drawer.
 
 ## 3. Pending Tasks
-1. **Founder On-Device Playtest of `PrismRicochet.apk`:** Sideload onto an Android phone (USB + `adb install`, or copy file and allow "Install unknown apps"); report touch feel, readability, orb speed, and difficulty.
+1. **Founder Playtest of `Game-002` Prototype (`Games/Game-002-Prototype/index.html`):** Play through Chapter I (*Lanternbound*) in browser and approve (or request story/combat tweaks) before porting to native Unity 6 (`Games/Game-002/`).
+2. **Founder On-Device Playtest of `PrismRicochet.apk`:** Sideload onto an Android phone (USB + `adb install`, or copy file and allow "Install unknown apps"); report touch feel, readability, orb speed, and difficulty.
 2. **Tune & Polish (Week 2/3):** Adjust feel from playtest feedback; add onboarding, haptics, pause/settings; replace mock services with Firebase Analytics + AdMob SDK (test IDs) + UMP consent.
 3. **Add `git` to PATH for agent terminals:** `git` is not on PATH in agent shells; use `C:\Program Files\Git\cmd\git.exe` until a terminal restart picks it up.
 4. **Google Play Console Registration (Founder Spending Gate — ~₹2,100):** Approve when ready to start identity verification and line up 12 closed testers.
@@ -46,4 +51,4 @@
 - None blocking. `agy.exe` auto-resolution is built into `GameFactory/Supervisor/quota.py` even when `C:\Users\HP\AppData\Local\agy\bin` is not yet in `PATH`.
 
 ## 5. Next Recommended Action
-Install `Games/Game-001/Builds/Android/PrismRicochet.apk` on a physical Android phone and share playtest feedback, then iterate on feel and begin Week 3 integration (Firebase Analytics, AdMob test ads, UMP consent).
+Playtest `Games/Game-002-Prototype/index.html` (*Lanternbound* Chapter I) in your browser and approve it to trigger Step 3 (native Unity 6 Android port in `Games/Game-002/` with EditMode tests and headless APK build).

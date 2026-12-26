@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>LANTERNBOUND — Chapter I: The Bottled Dawn (Game-002 Prototype)</title>
+<style>
+  :root {
+    --bg-deep: #090b14;
+    --bg-panel: #111524;
+    --bg-card: #181e33;
+    --bg-card-hover: #212a46;
+    --amber: #f5b041;
+    --amber-glow: #ffd166;
+    --amber-dim: #9c6b22;
+    --teal: #4ecdc4;
+    --crimson: #e74c63;
+    --violet: #9b7ede;
+    --text-main: #eef1f7;
+    --text-muted: #9aa6c4;
+    --border: rgba(245, 176, 65, 0.24);
+    --border-soft: rgba(255, 255, 255, 0.09);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 25%, #161b30 0%, #06070d 100%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #phone-shell {
+    position: relative;
+    width: 100%; max-width: 440px;
+    height: 100dvh; max-height: 920px;
+    background: var(--bg-deep);
+    display: flex; flex-direction: column;
+    box-shadow: 0 0 60px rgba(0,0,0,0.85), 0 0 0 1px var(--border);
+    overflow: hidden;
+  }
+  @media (min-width: 500px) {
+    #phone-shell { height: min(96dvh, 880px); border-radius: 22px; }
+  }
+
+  /* Top Header */
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    background: linear-gradient(180deg, #13182b 0%, #0d1120 100%);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+  }
+  .room-title-wrap { display: flex; flex-direction: column; gap: 1px; }
+  .room-name {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px; font-weight: 700; color: var(--amber-glow);
+    letter-spacing: 0.4px;
+  }
+  .room-sub { font-size: 11px; color: var(--text-muted); }
+  .top-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    color: var(--text-main); border-radius: 8px; padding: 5px 8px;
+    font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+  .icon-btn.active { border-color: var(--amber); color: var(--amber-glow); }
+
+  /* Canvas Stage */
+  #stage-wrap {
+    position: relative;
+    flex: 1 1 54%;
+    min-height: 260px;
+    background: #070910;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #game-canvas {
+    width: 100%; height: 100%; display: block;
+  }
+  .floating-hint {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(9, 11, 20, 0.82); border: 1px solid var(--border);
+    color: var(--amber-glow); font-size: 11px; padding: 4px 10px;
+    border-radius: 999px; pointer-events: none; white-space: nowrap;
+    transition: opacity 0.25s;
+  }
+  .toast-banner {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(17, 21, 36, 0.94); border: 1px solid var(--amber);
+    color: var(--text-main); font-size: 12px; font-weight: 600;
+    padding: 6px 14px; border-radius: 10px; pointer-events: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    opacity: 0; transition: opacity 0.25s, transform 0.25s;
+    max-width: 90%; text-align: center; z-index: 15;
+  }
+  .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Lower Control Panel */
+  #hud-panel {
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, #111629 0%, #0b0e1a 100%);
+    border-top: 1px solid var(--border);
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 9px;
+    z-index: 10;
+  }
+  .bars-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .stat-bar-box {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border-soft);
+    border-radius: 9px; padding: 5px 8px;
+  }
+  .stat-label {
+    display: flex; justify-content: space-between; font-size: 11px;
+    color: var(--text-muted); margin-bottom: 4px; font-weight: 600;
+  }
+  .stat-label strong { color: var(--text-main); }
+  .bar-track {
+    width: 100%; height: 7px; background: rgba(255,255,255,0.08);
+    border-radius: 99px; overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+  .bar-hp { background: linear-gradient(90deg, #d63e56, #ff6b81); }
+  .bar-oil { background: linear-gradient(90deg, #d48817, #ffd166); }
+
+  .meta-strip {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; color: var(--text-muted);
+    background: rgba(255,255,255,0.025); padding: 5px 9px; border-radius: 8px;
+    border: 1px solid var(--border-soft);
+  }
+  .meta-pill { display: inline-flex; align-items: center; gap: 4px; color: var(--text-main); font-weight: 600; }
+
+  /* Context Action + Nav */
+  .context-btn {
+    width: 100%; padding: 11px 12px; border-radius: 11px;
+    background: linear-gradient(180deg, #273152 0%, #1b223a 100%);
+    border: 1px solid var(--amber); color: var(--amber-glow);
+    font-size: 13.5px; font-weight: 700; letter-spacing: 0.2px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 14px rgba(245, 176, 65, 0.14);
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  .context-btn:active { transform: scale(0.98); }
+  .context-btn.idle {
+    border-color: var(--border-soft); color: var(--text-muted);
+    background: var(--bg-card); box-shadow: none; font-weight: 500;
+  }
+
+  .nav-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .nav-btn {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    color: var(--text-main); border-radius: 10px; padding: 8px 4px;
+    font-size: 11.5px; font-weight: 600; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .nav-btn span.ico { font-size: 15px; }
+  .nav-btn:active { transform: scale(0.96); background: var(--bg-card-hover); }
+  .nav-btn.badge-dot { position: relative; border-color: rgba(245,176,65,0.45); }
+
+  /* Combat Controls inside HUD */
+  #combat-hud { display: none; flex-direction: column; gap: 8px; }
+  .combat-log {
+    font-size: 12px; color: var(--amber-glow); text-align: center;
+    background: rgba(245, 176, 65, 0.08); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 8px; min-height: 32px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .combat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  }
+  .act-btn {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    color: var(--text-main); border-radius: 10px; padding: 9px 10px;
+    cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px;
+    transition: transform 0.08s, border-color 0.15s;
+  }
+  .act-btn:active:not(:disabled) { transform: scale(0.97); }
+  .act-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .act-btn.primary { border-color: rgba(245,176,65,0.5); }
+  .act-btn.flare { border-color: rgba(255, 159, 67, 0.65); background: linear-gradient(180deg, #2b2016, #1b1615); }
+  .act-btn.ward { border-color: rgba(78, 205, 196, 0.55); background: linear-gradient(180deg, #162a2e, #111c24); }
+  .act-btn.lens { border-color: rgba(155, 126, 222, 0.65); background: linear-gradient(180deg, #251b38, #171326); }
+  .act-title { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; }
+  .act-cost { font-size: 10.5px; color: var(--amber-glow); font-weight: 600; }
+  .act-desc { font-size: 10.5px; color: var(--text-muted); }
+  .combat-items { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .mini-btn {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border-soft);
+    color: var(--text-main); border-radius: 8px; padding: 6px 8px;
+    font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .mini-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Modals & Overlays */
+  .overlay {
+    position: absolute; inset: 0; background: rgba(6, 8, 15, 0.84);
+    backdrop-filter: blur(5px); z-index: 30;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    width: 100%; max-height: 86%; overflow-y: auto;
+    background: linear-gradient(180deg, #161c30 0%, #0f1322 100%);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border-soft); padding-bottom: 8px;
+  }
+  .modal-title {
+    font-family: Georgia, serif; font-size: 17px; font-weight: 700; color: var(--amber-glow);
+  }
+  .close-btn {
+    background: rgba(255,255,255,0.07); border: none; color: var(--text-main);
+    width: 28px; height: 28px; border-radius: 8px; font-size: 15px; cursor: pointer;
+  }
+
+  /* Dialogue Specific */
+  .dlg-speaker { display: flex; align-items: center; gap: 11px; }
+  .portrait {
+    width: 50px; height: 50px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; border: 1px solid var(--border);
+    background: radial-gradient(circle at 35% 30%, #2a3354, #101424);
+  }
+  .speaker-name { font-family: Georgia, serif; font-size: 16px; font-weight: 700; color: var(--amber-glow); }
+  .speaker-role { font-size: 11.5px; color: var(--text-muted); }
+  .dlg-text {
+    font-size: 13.5px; line-height: 1.55; color: #e7ebf5;
+    background: rgba(0,0,0,0.22); padding: 11px 12px; border-radius: 10px;
+    border-left: 3px solid var(--amber);
+  }
+  .choice-list { display: flex; flex-direction: column; gap: 8px; }
+  .choice-btn {
+    width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    color: var(--text-main); font-size: 13px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .choice-btn:hover { border-color: var(--amber); background: var(--bg-card-hover); }
+  .choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .choice-tag { font-size: 11px; color: var(--amber); font-weight: 600; }
+
+  /* Cards inside Quest / Bag / Map */
+  .card {
+    background: rgba(255,255,255,0.035); border: 1px solid var(--border-soft);
+    border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .card.equipped { border-color: var(--amber); background: rgba(245, 176, 65, 0.08); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card-name { font-weight: 700; font-size: 13.5px; color: var(--text-main); }
+  .card-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+  .pill {
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    background: rgba(245,176,65,0.16); color: var(--amber-glow);
+  }
+  .pill.done { background: rgba(78,205,196,0.18); color: var(--teal); }
+  .pill.locked { background: rgba(231,76,99,0.18); color: #ff8597; }
+  .equip-btn {
+    align-self: flex-start; margin-top: 4px; padding: 5px 10px; border-radius: 7px;
+    border: 1px solid var(--amber); background: rgba(245,176,65,0.12);
+    color: var(--amber-glow); font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Title Screen */
+  #title-overlay {
+    position: absolute; inset: 0; z-index: 50;
+    background: radial-gradient(circle at 50% 38%, rgba(245,176,65,0.16) 0%, rgba(9,11,20,0.94) 62%, #06080f 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 28px 24px; text-align: center; gap: 14px;
+  }
+  .title-emblem {
+    width: 74px; height: 74px; border-radius: 50%;
+    background: radial-gradient(circle, #ffe49c 0%, #f5b041 38%, rgba(245,176,65,0.08) 74%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; box-shadow: 0 0 42px rgba(245,176,65,0.45);
+    animation: pulseLantern 3s ease-in-out infinite;
+  }
+  @keyframes pulseLantern {
+    0%,100% { transform: scale(1); box-shadow: 0 0 36px rgba(245,176,65,0.4); }
+    50% { transform: scale(1.06); box-shadow: 0 0 54px rgba(255,209,102,0.65); }
+  }
+  .game-logo {
+    font-family: Georgia, serif; font-size: 31px; font-weight: 700;
+    letter-spacing: 3px; color: var(--amber-glow);
+    text-shadow: 0 2px 18px rgba(245,176,65,0.35);
+    margin: 0;
+  }
+  .game-subtitle {
+    font-size: 12.5px; letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--teal); margin-top: -8px;
+  }
+  .title-blurb {
+    font-size: 13.5px; line-height: 1.55; color: #c8d1e6; max-width: 320px;
+  }
+  .start-btn {
+    margin-top: 8px; padding: 13px 30px; border-radius: 12px;
+    background: linear-gradient(180deg, #f7be59 0%, #d48817 100%);
+    border: none; color: #120e07; font-size: 15px; font-weight: 800;
+    letter-spacing: 0.4px; cursor: pointer;
+    box-shadow: 0 8px 26px rgba(245,176,65,0.38);
+  }
+  .start-btn:active { transform: scale(0.97); }
+  .title-foot { font-size: 11px; color: var(--text-muted); margin-top: 10px; }
+
+  /* Map Visual */
+  .map-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .map-node {
+    padding: 9px; border-radius: 10px; border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,0.03); font-size: 12px;
+  }
+  .map-node.here { border-color: var(--amber); background: rgba(245,176,65,0.12); }
+  .map-node.wide { grid-column: span 2; text-align: center; }
+
+  /* Telemetry Drawer */
+  .log-line {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; color: #b7c4e0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    padding: 4px 0;
+  }
+</style>
+</head>
+<body>
+<div id="phone-shell">
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-emblem">🏮</div>
+    <h1 class="game-logo">LANTERNBOUND</h1>
+    <div class="game-subtitle">Chapter I · The Bottled Dawn</div>
+    <p class="title-blurb">
+      Seven winters ago, the Glasswrights bottled the sun. Carry the last Ember-Lantern through the Sunken Vale—where your flame is your sight, your weapon, and your mercy.
+    </p>
+    <button class="start-btn" id="btn-start">Light the Lantern</button>
+    <div class="title-foot">Tap or drag to explore · WASD / Arrows supported · Project GF Prototype</div>
+  </div>
+
+  <!-- Header -->
+  <header class="top-bar">
+    <div class="room-title-wrap">
+      <div class="room-name" id="hdr-room">Campfire Haven</div>
+      <div class="room-sub" id="hdr-sub">The Sunken Vale · Braziers Lit: 1/3</div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-mute" title="Toggle Audio">🔊</button>
+      <button class="icon-btn" id="btn-telemetry" title="Mock Analytics & AdMob Log">📊</button>
+    </div>
+  </header>
+
+  <!-- Live Canvas Viewport -->
+  <div id="stage-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div class="toast-banner" id="toast"></div>
+    <div class="floating-hint" id="canvas-hint">Tap floor to walk · Tap glowing objects to interact</div>
+  </div>
+
+  <!-- Lower Portrait HUD -->
+  <section id="hud-panel">
+    <div class="bars-row">
+      <div class="stat-bar-box">
+        <div class="stat-label"><span>❤️ Vael HP</span><strong id="txt-hp">60 / 60</strong></div>
+        <div class="bar-track"><div class="bar-fill bar-hp" id="bar-hp" style="width:100%"></div></div>
+      </div>
+      <div class="stat-bar-box">
+        <div class="stat-label"><span>🔥 Lantern Oil</span><strong id="txt-oil">80 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill bar-oil" id="bar-oil" style="width:80%"></div></div>
+      </div>
+    </div>
+
+    <div class="meta-strip">
+      <span class="meta-pill">⚡ Spark: <span id="txt-spark">1</span>/3</span>
+      <span class="meta-pill">✨ Shards: <span id="txt-shards">20</span></span>
+      <span class="meta-pill">⭐ Lv.<span id="txt-lvl">1</span></span>
+      <span class="meta-pill" id="txt-lens-short">🔮 Ember</span>
+    </div>
+
+    <!-- Exploration Controls -->
+    <div id="explore-hud">
+      <button class="context-btn idle" id="btn-context" style="margin-bottom:8px;">
+        Explore the Vale or tap a glowing target
+      </button>
+      <div class="nav-grid">
+        <button class="nav-btn" id="btn-quests"><span class="ico">📜</span>Quests</button>
+        <button class="nav-btn" id="btn-bag"><span class="ico">🎒</span>Gear</button>
+        <button class="nav-btn" id="btn-map"><span class="ico">🗺️</span>Vale Map</button>
+        <button class="nav-btn" id="btn-rest"><span class="ico">🔥</span>Lantern</button>
+      </div>
+    </div>
+
+    <!-- Tactical Combat Controls -->
+    <div id="combat-hud">
+      <div class="combat-log" id="combat-log">Enemy intent telegraphed above. Choose your stance!</div>
+      <div class="combat-grid">
+        <button class="act-btn primary" id="act-slash">
+          <div class="act-title"><span>⚔️ Slash</span><span class="act-cost">+1⚡ +5🔥</span></div>
+          <div class="act-desc" id="desc-slash">Deal 12 dmg</div>
+        </button>
+        <button class="act-btn flare" id="act-flare">
+          <div class="act-title"><span>🔥 Flare</span><span class="act-cost">-15 🔥</span></div>
+          <div class="act-desc">1.4× dmg · Break 2 Shield</div>
+        </button>
+        <button class="act-btn ward" id="act-ward">
+          <div class="act-title"><span>🛡️ Ward</span><span class="act-cost">Free</span></div>
+          <div class="act-desc">-65% dmg · Counter-Spark</div>
+        </button>
+        <button class="act-btn lens" id="act-lens">
+          <div class="act-title"><span id="lbl-lens-act">🔮 Ember Burst</span><span class="act-cost">-2 ⚡</span></div>
+          <div class="act-desc" id="desc-lens-act">22 radiant dmg</div>
+        </button>
+      </div>
+      <div class="combat-items">
+        <button class="mini-btn" id="act-tonic">🧪 Warm Tonic (+35 HP) [<span id="cnt-tonic">2</span>]</button>
+        <button class="mini-btn" id="act-flask">🫙 Oil Flask (+40 Oil) [<span id="cnt-flask">1</span>]</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Generic Modal Overlay (Dialogue / Quests / Gear / Map / Ending / Ad Sim) -->
+  <div class="overlay" id="modal-overlay">
+    <div class="modal" id="modal-box"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. PROCEDURAL WEBAUDIO SYNTHESIZER (₹0 External Audio)
+  // =========================================================================
+  const AudioFX = (() => {
+    let ctx = null;
+    let muted = false;
+    const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+
+    function init() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    }
+
+    function tone(freq, dur = 0.22, type = 'triangle', vol = 0.11, slideTo = null, delay = 0) {
+      if (muted || !ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + dur + 0.02);
+    }
+
+    return {
+      init,
+      toggleMute() { muted = !muted; return muted; },
+      isMuted() { return muted; },
+      chime(idx = 4) { tone(scale[idx % scale.length], 0.35, 'sine', 0.10); },
+      step() { tone(110 + Math.random()*25, 0.05, 'triangle', 0.03); },
+      slash() { tone(320, 0.12, 'sawtooth', 0.09, 120); tone(540, 0.08, 'triangle', 0.06, 220, 0.02); },
+      flare() {
+        tone(220, 0.38, 'sawtooth', 0.08, 660);
+        tone(440, 0.42, 'sine', 0.10, 880, 0.04);
+      },
+      ward() { tone(493.88, 0.22, 'triangle', 0.10, 587.33); },
+      hit() { tone(135, 0.18, 'sawtooth', 0.11, 55); },
+      brazier() {
+        [0, 2, 4, 5].forEach((n, i) => tone(scale[n], 0.45, 'sine', 0.09, null, i * 0.07));
+      },
+      loot() {
+        [3, 5, 7].forEach((n, i) => tone(scale[n], 0.28, 'triangle', 0.09, null, i * 0.06));
+      },
+      victory() {
+        [0, 2, 4, 5, 7].forEach((n, i) => tone(scale[n], 0.48, 'triangle', 0.10, null, i * 0.08));
+      },
+      defeat() {
+        [3, 2, 0].forEach((n, i) => tone(scale[n] * 0.5, 0.5, 'sine', 0.10, null, i * 0.14));
+      }
+    };
+  })();
+
+  // =========================================================================
+  // 2. TELEMETRY & MOCK ADMOB SERVICE (Project GF Compliant)
+  // =========================================================================
+  const telemetryLog = [];
+  function logEvent(name, params = {}) {
+    const stamp = new Date().toLocaleTimeString([], { hour12: false });
+    telemetryLog.unshift({ stamp, name, params });
+    if (telemetryLog.length > 40) telemetryLog.pop();
+  }
+
+  // =========================================================================
+  // 3. DATA DEFINITIONS: LENSES, CHARMS, ROOMS, ENEMIES
+  // =========================================================================
+  const LENSES = {
+    ember: {
+      id: 'ember', name: 'Ember Lens', short: 'Ember', skill: 'Ember Burst',
+      desc: 'Deals 22 radiant dmg and restores +10 Oil.',
+      costOil: 0, dmgMult: 1.85, breakShield: 1, bonusOil: 10
+    },
+    frost: {
+      id: 'frost', name: 'Frost-Glass Lens', short: 'Frost', skill: 'Rime Flash',
+      desc: 'Deals 20 dmg and Chills enemy (-35% ATK for 2 turns).',
+      costOil: 0, dmgMult: 1.65, chill: 2
+    },
+    solar: {
+      id: 'solar', name: 'Solar Prism Lens', short: 'Solar', skill: 'Sunbeam',
+      desc: 'Orin\'s masterwork: 28 radiant dmg + shatters 2 Shields + Scorch.',
+      costOil: 0, dmgMult: 2.3, breakShield: 2, scorch: true
+    },
+    volatile: {
+      id: 'volatile', name: 'Volatile Shard', short: 'Volatile', skill: 'Wildfire Nova',
+      desc: '38 massive dmg, but costs 10 Oil and scorches Vael for 5 HP.',
+      costOil: 10, selfDmg: 5, dmgMult: 3.1, breakShield: 1
+    },
+    halberd: {
+      id: 'halberd', name: 'Hollow Halberd Lens', short: 'Eclipse', skill: 'Eclipse Cleave',
+      desc: 'Moth-Knight\'s relic: 34 piercing dmg that ignores Shields completely.',
+      costOil: 0, dmgMult: 2.8, pierce: true
+    }
+  };
+
+  const CHARMS = {
+    tinker: {
+      id: 'tinker', name: 'Tinker\'s Glass',
+      desc: 'Slash restores +3 extra Oil (+8 total per hit).'
+    },
+    sanctuary: {
+      id: 'sanctuary', name: 'Sanctuary Charm',
+      desc: 'Sister Maren\'s blessing: +15 Max HP and Ward heals +5 HP.'
+    },
+    mothwing: {
+      id: 'mothwing', name: 'Mothwing Cloak',
+      desc: 'Ser Kaelen\'s oath: Start combat with +2 Spark & +50% Ward counter dmg.'
+    }
+  };
+
+  const ENEMIES = {
+    wisp: {
+      id: 'wisp', name: 'Fog-Wisp', icon: '👻', color: '#70a1ff',
+      maxHp: 38, atk: 8, startShield: 0, xp: 24, shards: 14,
+      pattern: [
+        { type: 'strike', label: 'Chill Bolt', dmg: 8 },
+        { type: 'siphon', label: 'Drain Flame', dmg: 6, oilDrain: 10 },
+        { type: 'strike', label: 'Chill Bolt', dmg: 9 }
+      ]
+    },
+    scout: {
+      id: 'scout', name: 'Hollow Scout', icon: '🗡️', color: '#a4b0be',
+      maxHp: 48, atk: 10, startShield: 1, xp: 32, shards: 18,
+      pattern: [
+        { type: 'strike', label: 'Rust Slash', dmg: 10 },
+        { type: 'guard', label: 'Shadow Cloak', shield: 1, dmg: 0 },
+        { type: 'heavy', label: 'Lunge', dmg: 14 }
+      ]
+    },
+    hound: {
+      id: 'hound', name: 'Cinder-Hound', icon: '🐺', color: '#ff7f50',
+      maxHp: 58, atk: 12, startShield: 1, xp: 40, shards: 22,
+      pattern: [
+        { type: 'strike', label: 'Ash Bite', dmg: 12 },
+        { type: 'heavy', label: 'Kiln Pounce', dmg: 16 },
+        { type: 'siphon', label: 'Snuff Howl', dmg: 8, oilDrain: 12 }
+      ]
+    },
+    sentinel: {
+      id: 'sentinel', name: 'Kiln Sentinel', icon: '🛡️', color: '#eccc68',
+      maxHp: 72, atk: 13, startShield: 2, xp: 52, shards: 28,
+      pattern: [
+        { type: 'guard', label: 'Amber Shell', shield: 2, dmg: 0 },
+        { type: 'strike', label: 'Glass Mace', dmg: 13 },
+        { type: 'heavy', label: 'Molten Slam', dmg: 18 }
+      ]
+    },
+    mothKnight: {
+      id: 'mothKnight', name: 'The Moth-Knight', icon: '🦋', color: '#c7ecee',
+      maxHp: 112, atk: 15, startShield: 2, xp: 90, shards: 45, isBoss: true,
+      pattern: [
+        { type: 'strike', label: 'Silver Halberd', dmg: 14 },
+        { type: 'siphon', label: 'Moth Swarm', dmg: 10, oilDrain: 14 },
+        { type: 'guard', label: 'Oathguard', shield: 2, dmg: 0 },
+        { type: 'heavy', label: 'Eclipse Rend', dmg: 22 }
+      ]
+    },
+    glassWarden: {
+      id: 'glassWarden', name: 'The Glass Warden', icon: '⏳', color: '#ffd166',
+      maxHp: 165, atk: 15, startShield: 2, xp: 150, shards: 80, isBoss: true, isFinalBoss: true,
+      pattern: [
+        { type: 'strike', label: 'Glass Lance', dmg: 14 },
+        { type: 'guard', label: 'Prism Ward', shield: 2, dmg: 0 },
+        { type: 'siphon', label: 'Bottle Dawn', dmg: 11, oilDrain: 14 },
+        { type: 'charge', label: 'Gathering Eclipse', dmg: 0 },
+        { type: 'heavy', label: 'Eclipse Nova', dmg: 26 }
+      ]
+    }
+  };
+
+  // Rooms use normalized logical coordinates (0..400 x 0..320)
+  const ROOM_DEFS = {
+    haven: {
+      id: 'haven', name: 'Campfire Haven',
+      floorColor: '#171c2e', wallColor: '#252d47', ambientLight: 0.42,
+      spawn: { x: 200, y: 200 },
+      exits: [
+        { id: 'to_causeway', x: 200, y: 26, w: 72, h: 24, target: 'causeway', spawnX: 200, spawnY: 276, label: 'Weeping Causeway ↑' },
+        { id: 'to_hollow', x: 376, y: 165, w: 24, h: 72, target: 'hollow', spawnX: 44, spawnY: 165, label: 'Glassblower\'s Hollow →' }
+      ],
+      entities: [
+        { id: 'hearth', type: 'brazier', x: 200, y: 150, litByDefault: true, label: 'Haven Hearth' },
+        { id: 'waystone', type: 'shrine', x: 112, y: 120, icon: '🪨', label: 'Waystone (Rest & Refill)' },
+        { id: 'orin', type: 'npc', x: 288, y: 132, icon: '🥽', color: '#f5b041', label: 'Orin the Tinker' }
+      ]
+    },
+    causeway: {
+      id: 'causeway', name: 'Weeping Causeway',
+      floorColor: '#13192b', wallColor: '#202840', ambientLight: 0.14,
+      spawn: { x: 200, y: 276 },
+      exits: [
+        { id: 'to_haven', x: 200, y: 296, w: 72, h: 24, target: 'haven', spawnX: 200, spawnY: 54, label: 'Campfire Haven ↓' },
+        { id: 'to_chapel', x: 200, y: 26, w: 72, h: 24, target: 'chapel', spawnX: 200, spawnY: 276, label: 'Tollgate Chapel ↑' }
+      ],
+      entities: [
+        { id: 'brazier_causeway', type: 'brazier', x: 112, y: 170, label: 'Causeway Brazier' },
+        { id: 'enemy_wisp', type: 'enemy', enemyId: 'wisp', x: 246, y: 205, label: 'Fog-Wisp' },
+        { id: 'enemy_scout', type: 'enemy', enemyId: 'scout', x: 176, y: 98, label: 'Hollow Scout' },
+        { id: 'chest_frost', type: 'loot', x: 76, y: 95, icon: '🎒', label: 'Fallen Lamplighter\'s Satchel' },
+        { id: 'loot_phial', type: 'loot', x: 325, y: 104, icon: '🏺', label: 'Cracked Sun-Phial' }
+      ]
+    },
+    hollow: {
+      id: 'hollow', name: 'Glassblower\'s Hollow',
+      floorColor: '#1c1726', wallColor: '#30243b', ambientLight: 0.18,
+      spawn: { x: 44, y: 165 },
+      exits: [
+        { id: 'to_haven', x: 24, y: 165, w: 24, h: 72, target: 'haven', spawnX: 350, spawnY: 165, label: '← Campfire Haven' }
+      ],
+      entities: [
+        { id: 'brazier_hollow', type: 'brazier', x: 196, y: 224, label: 'Kiln Brazier' },
+        { id: 'enemy_hound', type: 'enemy', enemyId: 'hound', x: 185, y: 138, label: 'Cinder-Hound' },
+        { id: 'enemy_sentinel', type: 'enemy', enemyId: 'sentinel', x: 298, y: 162, label: 'Kiln Sentinel' },
+        { id: 'shrine_kiln', type: 'shrine', x: 120, y: 78, icon: '📜', label: 'Whispering Kiln Lore' },
+        { id: 'chest_prism', type: 'loot', x: 342, y: 88, icon: '💎', label: 'Amber Focus Prism' }
+      ]
+    },
+    chapel: {
+      id: 'chapel', name: 'Tollgate Chapel',
+      floorColor: '#151829', wallColor: '#262b45', ambientLight: 0.20,
+      spawn: { x: 200, y: 276 },
+      exits: [
+        { id: 'to_causeway', x: 200, y: 296, w: 72, h: 24, target: 'causeway', spawnX: 200, spawnY: 54, label: 'Weeping Causeway ↓' },
+        { id: 'to_crypt', x: 200, y: 26, w: 72, h: 24, target: 'crypt', spawnX: 200, spawnY: 268, label: 'Belltower Crypt ↑', lockedGate: true }
+      ],
+      entities: [
+        { id: 'maren', type: 'npc', x: 102, y: 165, icon: '🔔', color: '#4ecdc4', label: 'Sister Maren' },
+        { id: 'moth_knight', type: 'npc', x: 200, y: 82, icon: '🦋', color: '#c7ecee', label: 'The Moth-Knight' }
+      ]
+    },
+    crypt: {
+      id: 'crypt', name: 'The Belltower Crypt',
+      floorColor: '#171424', wallColor: '#332b4a', ambientLight: 0.28,
+      spawn: { x: 200, y: 268 },
+      exits: [
+        { id: 'to_chapel', x: 200, y: 296, w: 72, h: 24, target: 'chapel', spawnX: 200, spawnY: 58, label: 'Tollgate Chapel ↓' }
+      ],
+      entities: [
+        { id: 'warden_boss', type: 'npc', x: 200, y: 112, icon: '⏳', color: '#ffd166', label: 'The Glass Warden' },
+        { id: 'sun_jar', type: 'shrine', x: 200, y: 66, icon: '☀️', label: 'The First Sun-Jar' }
+      ]
+    }
+  };
+
+  // =========================================================================
+  // 4. GAME STATE
+  // =========================================================================
+  let state = null;
+  let unlockedEndings = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem('lanternbound_endings') || '[]');
+    saved.forEach(e => unlockedEndings.add(e));
+  } catch (_) {}
+
+  function createFreshState() {
+    return {
+      startedAt: Date.now(),
+      roomId: 'haven',
+      visitedRooms: new Set(['haven']),
+      player: {
+        x: 200, y: 210, targetX: 200, targetY: 210,
+        hp: 60, maxHp: 60, oil: 80, maxOil: 100,
+        spark: 1, maxSpark: 3, shards: 20,
+        lvl: 1, xp: 0, nextXp: 50, baseAtk: 12,
+        lens: 'ember', unlockedLenses: ['ember'],
+        charm: 'tinker', unlockedCharms: ['tinker'],
+        tonics: 2, flasks: 1,
+        keeperRep: 0, seekerRep: 0
+      },
+      flags: {
+        litBraziers: new Set(['hearth']),
+        defeatedEntities: new Set(),
+        looted: new Set(),
+        hasSunPhial: false,
+        hasPrism: false,
+        orinQuest: 'active',      // active | returned | kept
+        marenQuest: 'active',     // active | helped | refused
+        mothStatus: 'guarding',   // guarding | allied | defeated
+        hasBellKey: false,
+        kilnRead: false,
+        wardenDefeated: false,
+        adTinkerUsed: false
+      },
+      combat: null,
+      nearbyTarget: null,
+      pendingInteract: null
+    };
+  }
+  state = createFreshState();
+
+  // =========================================================================
+  // 5. DOM REFERENCES & HELPERS
+  // =========================================================================
+  const canvas = document.getElementById('game-canvas');
+  const ctx2d = canvas.getContext('2d');
+  const elRoom = document.getElementById('hdr-room');
+  const elSub = document.getElementById('hdr-sub');
+  const elHpTxt = document.getElementById('txt-hp');
+  const elHpBar = document.getElementById('bar-hp');
+  const elOilTxt = document.getElementById('txt-oil');
+  const elOilBar = document.getElementById('bar-oil');
+  const elSpark = document.getElementById('txt-spark');
+  const elShards = document.getElementById('txt-shards');
+  const elLvl = document.getElementById('txt-lvl');
+  const elLensShort = document.getElementById('txt-lens-short');
+  const elContextBtn = document.getElementById('btn-context');
+  const elExploreHud = document.getElementById('explore-hud');
+  const elCombatHud = document.getElementById('combat-hud');
+  const elCombatLog = document.getElementById('combat-log');
+  const elOverlay = document.getElementById('modal-overlay');
+  const elModal = document.getElementById('modal-box');
+  const elToast = document.getElementById('toast');
+  const elHint = document.getElementById('canvas-hint');
+
+  let toastTimer = null;
+  function showToast(msg, ms = 2400) {
+    elToast.textContent = msg;
+    elToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => elToast.classList.remove('show'), ms);
+  }
+
+  function closeModal() {
+    elOverlay.classList.remove('open');
+  }
+  function openModal(html) {
+    elModal.innerHTML = html;
+    elOverlay.classList.add('open');
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+
+  function recalcStats() {
+    const p = state.player;
+    const charmHp = p.charm === 'sanctuary' ? 15 : 0;
+    p.maxHp = 60 + (p.lvl - 1) * 10 + charmHp;
+    if (p.hp > p.maxHp) p.hp = p.maxHp;
+    p.baseAtk = 12 + (p.lvl - 1) * 2;
+  }
+
+  function grantXp(amount) {
+    const p = state.player;
+    p.xp += amount;
+    while (p.xp >= p.nextXp) {
+      p.xp -= p.nextXp;
+      p.lvl += 1;
+      p.nextXp = Math.round(p.nextXp * 1.45);
+      recalcStats();
+      p.hp = p.maxHp;
+      showToast(`⭐ Level Up! Vael reached Lv.${p.lvl} (+10 Max HP, +2 ATK)`);
+      AudioFX.victory();
+    }
+  }
+
+  function updateHUD() {
+    recalcStats();
+    const p = state.player;
+    const room = ROOM_DEFS[state.roomId];
+    elRoom.textContent = room.name;
+    elSub.textContent = `Sunken Vale · Braziers Lit: ${state.flags.litBraziers.size}/3`;
+    elHpTxt.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+    elHpBar.style.width = `${clamp((p.hp / p.maxHp) * 100, 0, 100)}%`;
+    elOilTxt.textContent = `${Math.ceil(p.oil)} / ${p.maxOil}`;
+    elOilBar.style.width = `${clamp((p.oil / p.maxOil) * 100, 0, 100)}%`;
+    elSpark.textContent = p.spark;
+    elShards.textContent = p.shards;
+    elLvl.textContent = p.lvl;
+    elLensShort.textContent = `🔮 ${LENSES[p.lens].short}`;
+
+    if (state.combat) {
+      elExploreHud.style.display = 'none';
+      elCombatHud.style.display = 'flex';
+      elHint.style.opacity = '0';
+      updateCombatButtons();
+    } else {
+      elExploreHud.style.display = 'block';
+      elCombatHud.style.display = 'none';
+      elHint.style.opacity = state.nearbyTarget ? '0' : '0.85';
+      if (state.nearbyTarget) {
+        elContextBtn.classList.remove('idle');
+        elContextBtn.textContent = `✨ ${state.nearbyTarget.actionLabel}`;
+      } else {
+        elContextBtn.classList.add('idle');
+        elContextBtn.textContent = 'Walk near a glowing NPC, brazier, chest, or doorway';
+      }
+    }
+  }
+
+  // =========================================================================
+  // 6. WORLD NAVIGATION & INTERACTIONS
+  // =========================================================================
+  function getActiveEntities(roomId) {
+    const def = ROOM_DEFS[roomId];
+    return def.entities.filter(e => {
+      if (e.type === 'enemy' && state.flags.defeatedEntities.has(e.id)) return false;
+      if (e.type === 'loot' && state.flags.looted.has(e.id)) return false;
+      if (e.id === 'moth_knight' && state.flags.mothStatus === 'defeated') return false;
+      if (e.id === 'warden_boss' && state.flags.wardenDefeated) return false;
+      if (e.id === 'sun_jar' && !state.flags.wardenDefeated) return false;
+      return true;
+    });
+  }
+
+  function enterRoom(targetId, sx, sy) {
+    state.roomId = targetId;
+    state.visitedRooms.add(targetId);
+    state.player.x = sx; state.player.y = sy;
+    state.player.targetX = sx; state.player.targetY = sy;
+    state.pendingInteract = null;
+    AudioFX.chime(2);
+    logEvent('room_enter', { room_id: targetId, oil: Math.round(state.player.oil), hp: Math.round(state.player.hp) });
+    showToast(`Entered ${ROOM_DEFS[targetId].name}`);
+    updateHUD();
+  }
+
+  function canOpenCryptGate() {
+    const openByKey = state.flags.hasBellKey;
+    const openByBraziers = state.flags.litBraziers.size >= 3;
+    const mothClear = state.flags.mothStatus !== 'guarding';
+    return { ok: (openByKey || openByBraziers) && mothClear, openByKey, openByBraziers, mothClear };
+  }
+
+  function interactWith(target) {
+    if (!target) return;
+    if (target.kind === 'exit') {
+      const ex = target.ref;
+      if (ex.lockedGate) {
+        const gate = canOpenCryptGate();
+        if (!gate.mothClear) {
+          showToast('The Moth-Knight bars the Crypt Gate. Speak with him first!');
+          return;
+        }
+        if (!gate.openByKey && !gate.openByBraziers) {
+          showToast('Sealed! Obtain Sister Maren\'s Bell-Key or light all 3 Braziers.');
+          return;
+        }
+      }
+      enterRoom(ex.target, ex.spawnX, ex.spawnY);
+      return;
+    }
+
+    const ent = target.ref;
+    if (ent.type === 'brazier') {
+      if (state.flags.litBraziers.has(ent.id)) {
+        state.player.oil = Math.min(state.player.maxOil, state.player.oil + 20);
+        showToast('🔥 Warmth from the brazier restores +20 Lantern Oil.');
+        AudioFX.chime(5);
+      } else {
+        if (state.player.oil < 10) {
+          showToast('Need at least 10 Lantern Oil to ignite this brazier!');
+          return;
+        }
+        state.player.oil -= 10;
+        state.flags.litBraziers.add(ent.id);
+        grantXp(20);
+        AudioFX.brazier();
+        spawnBurst(ent.x, ent.y, '#ffd166', 22);
+        logEvent('brazier_lit', { brazier_id: ent.id, total: state.flags.litBraziers.size });
+        showToast(`🔥 ${ent.label} ignited! Fog recedes (+20 XP).`);
+      }
+      updateHUD();
+      return;
+    }
+
+    if (ent.type === 'enemy') {
+      startCombat(ent.enemyId, ent.id);
+      return;
+    }
+
+    if (ent.type === 'loot') {
+      state.flags.looted.add(ent.id);
+      AudioFX.loot();
+      spawnBurst(ent.x, ent.y, '#4ecdc4', 18);
+      if (ent.id === 'chest_frost') {
+        if (!state.player.unlockedLenses.includes('frost')) state.player.unlockedLenses.push('frost');
+        state.player.tonics += 1;
+        showToast('🔮 Found Frost-Glass Lens & +1 Warm Tonic! Equip in Gear.');
+      } else if (ent.id === 'loot_phial') {
+        state.flags.hasSunPhial = true;
+        showToast('🏺 Found Cracked Sun-Phial! It hums toward Tollgate Chapel.');
+      } else if (ent.id === 'chest_prism') {
+        state.flags.hasPrism = true;
+        showToast('💎 Found Amber Focus Prism! Return to Orin—or keep its power.');
+      }
+      updateHUD();
+      return;
+    }
+
+    if (ent.type === 'shrine') {
+      if (ent.id === 'waystone') {
+        state.player.hp = state.player.maxHp;
+        state.player.oil = Math.max(state.player.oil, 65);
+        AudioFX.chime(6);
+        spawnBurst(ent.x, ent.y, '#4ecdc4', 16);
+        showToast('🪨 Rested at Waystone: HP Full, Oil restored to at least 65.');
+        updateHUD();
+      } else if (ent.id === 'shrine_kiln') {
+        openDialogue({
+          icon: '📜', name: 'Whispering Kiln', role: 'Glasswright Inscription',
+          text: '“We trapped the dawn in seven amber jars so winter would never claim the Vale. Yet without the sky’s fire, the moths came. Forgive us—only the First Sun-Jar in the Belltower still remembers how to burn.”',
+          choices: [{
+            label: state.flags.kilnRead ? 'Leave the kiln in silence' : 'Trace the inscription (+15 XP, +15 Shards)',
+            tag: state.flags.kilnRead ? '' : 'Lore Discovery',
+            action: () => {
+              if (!state.flags.kilnRead) {
+                state.flags.kilnRead = true;
+                state.player.shards += 15;
+                grantXp(15);
+              }
+              closeModal(); updateHUD();
+            }
+          }]
+        });
+      } else if (ent.id === 'sun_jar') {
+        openEndingChoice();
+      }
+      return;
+    }
+
+    if (ent.type === 'npc') {
+      if (ent.id === 'orin') openOrinDialogue();
+      else if (ent.id === 'maren') openMarenDialogue();
+      else if (ent.id === 'moth_knight') openMothKnightDialogue();
+      else if (ent.id === 'warden_boss') openWardenDialogue();
+    }
+  }
+
+  // =========================================================================
+  // 7. BRANCHING DIALOGUE & STORY CHOICES
+  // =========================================================================
+  function openDialogue({ icon, name, role, text, choices }) {
+    const choiceHtml = choices.map((c, i) => `
+      <button class="choice-btn" data-cidx="${i}" ${c.disabled ? 'disabled' : ''}>
+        <div>${c.label}</div>
+        ${c.tag ? `<div class="choice-tag">${c.tag}</div>` : ''}
+      </button>
+    `).join('');
+    openModal(`
+      <div class="modal-hdr">
+        <div class="dlg-speaker">
+          <div class="portrait">${icon}</div>
+          <div>
+            <div class="speaker-name">${name}</div>
+            <div class="speaker-role">${role}</div>
+          </div>
+        </div>
+        <button class="close-btn" id="dlg-close">✕</button>
+      </div>
+      <div class="dlg-text">${text}</div>
+      <div class="choice-list">${choiceHtml}</div>
+    `);
+    document.getElementById('dlg-close').onclick = closeModal;
+    elModal.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.cidx);
+        AudioFX.chime(4);
+        choices[idx].action();
+      };
+    });
+  }
+
+  function openOrinDialogue() {
+    const discount = state.flags.orinQuest === 'returned' ? 0.7 : 1;
+    const tonicCost = Math.round(15 * discount);
+    const flaskCost = Math.round(14 * discount);
+
+    let text = '“Easy with that flame, kid! You’re Master Corvus’s apprentice, yeah? A Kiln Sentinel ran off to Glassblower’s Hollow east of here with my Amber Focus Prism. Bring it back and I’ll grind you a Solar Prism Lens.”';
+    if (state.flags.orinQuest === 'returned') {
+      text = '“That Solar Prism hums like noon in July! Take 30% off my tonics and oil flasks—you’ll need them in the Belltower.”';
+    } else if (state.flags.orinQuest === 'kept') {
+      text = '“Hmph. You jammed raw focus glass straight into your lantern? Reckless—hits like lightning, burns like acid. Still, I’ll trade supplies if you’ve got shards.”';
+    } else if (state.flags.hasPrism) {
+      text = '“By the kilns—you actually recovered my Amber Focus Prism! Hand it over and I’ll craft a true Solar Prism Lens. Or... I see that glint in your eye. You could socket it raw.”';
+    }
+
+    const choices = [];
+    if (state.flags.orinQuest === 'active' && state.flags.hasPrism) {
+      choices.push({
+        label: 'Give the Prism to Orin',
+        tag: 'Keeper Path · Receive Solar Prism Lens + 30% Shop Discount',
+        action: () => {
+          state.flags.orinQuest = 'returned';
+          state.player.keeperRep += 1;
+          if (!state.player.unlockedLenses.includes('solar')) state.player.unlockedLenses.push('solar');
+          state.player.lens = 'solar';
+          grantXp(35);
+          logEvent('dialogue_choice', { npc: 'orin', choice: 'return_prism' });
+          logEvent('quest_complete', { quest: 'shattered_focus', outcome: 'returned' });
+          closeModal(); showToast('🔮 Equipped Solar Prism Lens! Shop discount active.'); updateHUD();
+        }
+      });
+      choices.push({
+        label: 'Keep the Prism & socket it raw',
+        tag: 'Seeker Path · Receive Volatile Shard Lens (High Burst, costs HP/Oil)',
+        action: () => {
+          state.flags.orinQuest = 'kept';
+          state.player.seekerRep += 1;
+          if (!state.player.unlockedLenses.includes('volatile')) state.player.unlockedLenses.push('volatile');
+          state.player.lens = 'volatile';
+          grantXp(35);
+          logEvent('dialogue_choice', { npc: 'orin', choice: 'keep_prism' });
+          logEvent('quest_complete', { quest: 'shattered_focus', outcome: 'kept' });
+          closeModal(); showToast('🔮 Socketed Volatile Shard Lens! Massive damage at a price.'); updateHUD();
+        }
+      });
+    }
+    choices.push({
+      label: `Buy Warm Tonic (+35 HP) — ${tonicCost} Shards`,
+      tag: `You have ${state.player.shards} Shards`,
+      disabled: state.player.shards < tonicCost,
+      action: () => {
+        state.player.shards -= tonicCost; state.player.tonics += 1;
+        AudioFX.loot(); showToast('🧪 Bought +1 Warm Tonic'); updateHUD(); openOrinDialogue();
+      }
+    });
+    choices.push({
+      label: `Buy Amber Oil Flask (+40 Oil) — ${flaskCost} Shards`,
+      tag: `You have ${state.player.shards} Shards`,
+      disabled: state.player.shards < flaskCost,
+      action: () => {
+        state.player.shards -= flaskCost; state.player.flasks += 1;
+        AudioFX.loot(); showToast('🫙 Bought +1 Amber Oil Flask'); updateHUD(); openOrinDialogue();
+      }
+    });
+    if (!state.flags.adTinkerUsed) {
+      choices.push({
+        label: '📺 Tinker\'s Extra Offer (Simulated Rewarded Ad)',
+        tag: 'Optional AdMob Hook · Free +1 Tonic & +1 Oil Flask',
+        action: () => {
+          state.flags.adTinkerUsed = true;
+          logEvent('ad_rewarded_complete', { placement: 'tinker_extra_offer' });
+          state.player.tonics += 1; state.player.flasks += 1;
+          AudioFX.victory();
+          closeModal(); showToast('🎁 Rewarded Bundle Claimed: +1 Tonic & +1 Oil Flask!'); updateHUD();
+        }
+      });
+    }
+    choices.push({ label: 'Step away', action: closeModal });
+    openDialogue({ icon: '🥽', name: 'Orin the Tinker', role: 'Lens-Crafter · Campfire Haven', text, choices });
+  }
+
+  function openMarenDialogue() {
+    if (state.flags.marenQuest === 'helped') {
+      openDialogue({
+        icon: '🔔', name: 'Sister Maren', role: 'Blind Bell-Keeper · Tollgate Chapel',
+        text: '“The altar sings again, Lamplighter. Carry my Silver Bell-Key and the Sanctuary Charm up to the Belltower. May your flame stay gentle.”',
+        choices: [{ label: 'Thank you, Sister Maren', action: closeModal }]
+      });
+      return;
+    }
+    if (state.flags.marenQuest === 'refused') {
+      openDialogue({
+        icon: '🔔', name: 'Sister Maren', role: 'Blind Bell-Keeper · Cold Altar',
+        text: '“You have the Rusted Key, Vael. Go claim the Belltower if you must... though I fear you are becoming just like the Warden.”',
+        choices: [{ label: 'Leave in silence', action: closeModal }]
+      });
+      return;
+    }
+
+    openDialogue({
+      icon: '🔔', name: 'Sister Maren', role: 'Blind Bell-Keeper · Tollgate Chapel',
+      text: '“I hear the crackle of a true Ember-Lantern! Please—our chapel altar is dying, and the fog presses at the doors. Share a measure of your Oil, and I will give you the Silver Bell-Key to the Belltower Crypt.”',
+      choices: [
+        {
+          label: 'Share 25 Lantern Oil to relight the Chapel Altar',
+          tag: `Keeper Path · Receive Silver Bell-Key + Sanctuary Charm (+15 HP) | Current Oil: ${Math.floor(state.player.oil)}`,
+          disabled: state.player.oil < 25,
+          action: () => {
+            state.player.oil -= 25;
+            state.flags.marenQuest = 'helped';
+            state.flags.hasBellKey = true;
+            state.player.keeperRep += 1;
+            if (!state.player.unlockedCharms.includes('sanctuary')) state.player.unlockedCharms.push('sanctuary');
+            state.player.charm = 'sanctuary';
+            recalcStats(); state.player.hp = Math.min(state.player.maxHp, state.player.hp + 15);
+            grantXp(35);
+            AudioFX.brazier();
+            logEvent('dialogue_choice', { npc: 'maren', choice: 'share_oil' });
+            logEvent('quest_complete', { quest: 'dying_choir', outcome: 'helped' });
+            closeModal(); showToast('🔔 Altar lit! Received Silver Bell-Key & Sanctuary Charm.'); updateHUD();
+          }
+        },
+        {
+          label: 'Refuse and take the Rusted Bell-Key from the reliquary',
+          tag: 'Seeker Path · Keep Oil, gain Rusted Key + 25 Shards (Altar dies)',
+          action: () => {
+            state.flags.marenQuest = 'refused';
+            state.flags.hasBellKey = true;
+            state.player.seekerRep += 1;
+            state.player.shards += 25;
+            grantXp(20);
+            logEvent('dialogue_choice', { npc: 'maren', choice: 'refuse_oil' });
+            logEvent('quest_complete', { quest: 'dying_choir', outcome: 'refused' });
+            closeModal(); showToast('🗝️ Took Rusted Bell-Key & +25 Shards. The chapel grows cold.'); updateHUD();
+          }
+        },
+        { label: 'I need more Oil first', action: closeModal }
+      ]
+    });
+  }
+
+  function openMothKnightDialogue() {
+    if (state.flags.mothStatus === 'allied') {
+      openDialogue({
+        icon: '🦋', name: 'Ser Kaelen, The Moth-Knight', role: 'Sworn Ally · Tollgate Bridge',
+        text: '“The Gate stands open, Lamplighter. When the Glass Warden raises his shadow-barrier in the Crypt, listen for the silver wings—I will strike beside you.”',
+        choices: [{ label: 'See you at the Belltower', action: closeModal }]
+      });
+      return;
+    }
+
+    const choices = [];
+    if (state.flags.hasSunPhial) {
+      choices.push({
+        label: 'Offer him the Cracked Sun-Phial',
+        tag: 'Peaceful Resolution · Receive Mothwing Cloak + Boss Fight Ally!',
+        action: () => {
+          state.flags.mothStatus = 'allied';
+          state.player.keeperRep += 1;
+          if (!state.player.unlockedCharms.includes('mothwing')) state.player.unlockedCharms.push('mothwing');
+          state.player.charm = 'mothwing';
+          grantXp(55);
+          AudioFX.victory();
+          logEvent('dialogue_choice', { npc: 'moth_knight', choice: 'return_phial' });
+          logEvent('quest_complete', { quest: 'stolen_ember', outcome: 'allied' });
+          closeModal(); showToast('🦋 Ser Kaelen swore his oath! Equipped Mothwing Cloak.'); updateHUD();
+        }
+      });
+    }
+    choices.push({
+      label: 'Draw your lantern and challenge him to a duel',
+      tag: 'Mini-Boss Fight · Win Hollow Halberd Lens + 45 Shards',
+      action: () => {
+        logEvent('dialogue_choice', { npc: 'moth_knight', choice: 'duel' });
+        closeModal();
+        startCombat('mothKnight', 'moth_knight');
+      }
+    });
+    choices.push({ label: 'Step back for now', action: closeModal });
+
+    openDialogue({
+      icon: '🦋', name: 'The Moth-Knight', role: 'Hollow Sentinel · Crypt Bridge',
+      text: state.flags.hasSunPhial
+        ? '“Halt, little spark... wait. That warmth in your satchel—the Cracked Sun-Phial of my fallen squire! Return it to me, and my halberd will serve your cause. Refuse, and we test whose flame endures.”'
+        : '“None pass the Tollgate toward the Belltower. I search the Causeway fog for a lost Sun-Phial... unless you mean to carve your path through silver steel.”',
+      choices
+    });
+  }
+
+  function openWardenDialogue() {
+    openDialogue({
+      icon: '⏳', name: 'The Glass Warden', role: 'Keeper of the First Sun-Jar',
+      text: '“Another Lamplighter come to shatter my sanctuary? Look at the Vale—without glass to hold the dawn, winter would swallow every hearth! Raise your flame, Vael. Let us see if your mercy can survive an eclipse.”',
+      choices: [
+        {
+          label: 'Ignite the Lantern — Face the Glass Warden!',
+          tag: 'Chapter I Final Boss (2 Phases)',
+          action: () => {
+            closeModal();
+            startCombat('glassWarden', 'warden_boss');
+          }
+        },
+        { label: 'Prepare first', action: closeModal }
+      ]
+    });
+  }
+
+  function openEndingChoice() {
+    const canSharedHearth = state.flags.marenQuest === 'helped' && state.flags.orinQuest === 'returned';
+    openDialogue({
+      icon: '☀️', name: 'The First Sun-Jar', role: 'Climactic Choice · Chapter I Finale',
+      text: 'The Glass Warden kneels amid shattered prisms. Before you pulses the First Sun-Jar—warm enough to melt seven winters. How will Vael end the long twilight?',
+      choices: [
+        {
+          label: 'I. Shatter the Sun-Jar — Return Dawn to the Sky',
+          tag: 'Ending: Dawn Unbound',
+          action: () => showEndingScreen('dawn_unbound', 'Ending I · Dawn Unbound', 'You strike the amber glass with your lantern. Golden sunlight explodes upward through the broken belltower, burning the indigo fog away across the Sunken Vale. The Glasswrights’ magic dies forever—and for the first time in seven winters, birds sing.')
+        },
+        {
+          label: 'II. Pour the Sun-Jar into Vael’s Lantern',
+          tag: 'Ending: The New Warden',
+          action: () => showEndingScreen('new_warden', 'Ending II · The New Warden', 'You uncork the Sun-Jar and draw its blinding core into your own brass frame. The Vale remains in twilight, yet every creature in the mist now bows to a single, unstoppable flame—yours.')
+        },
+        {
+          label: 'III. Divide the Sun-Jar Across Every Valley Hearth',
+          tag: canSharedHearth ? 'True Ending Unlocked (Helped Maren & Orin)' : 'Locked — Requires helping both Sister Maren and Orin',
+          disabled: !canSharedHearth,
+          action: () => showEndingScreen('shared_hearth', 'Ending III · The Shared Hearth', 'With Orin’s Solar Prism and Sister Maren’s bell-chime, you channel the Sun-Jar’s warmth into every brazier across the Vale. Safe hearths bloom from Haven to Chapel—and together, the survivors look north toward the High Spire for Chapter II.')
+        }
+      ]
+    });
+  }
+
+  function showEndingScreen(id, title, epilogue) {
+    unlockedEndings.add(id);
+    try { localStorage.setItem('lanternbound_endings', JSON.stringify([...unlockedEndings])); } catch (_) {}
+    const durSec = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
+    logEvent('chapter_complete', { ending_id: id, duration_sec: durSec, lenses: state.player.unlockedLenses.length });
+    AudioFX.victory();
+    openModal(`
+      <div class="modal-hdr">
+        <div class="modal-title">☀️ ${title}</div>
+      </div>
+      <div class="dlg-text">${epilogue}</div>
+      <div class="card">
+        <div class="card-top"><span class="card-name">Chapter I Summary</span><span class="pill done">Complete</span></div>
+        <div class="card-desc">
+          Playtime: <strong>${Math.floor(durSec/60)}m ${durSec%60}s</strong> · Level: <strong>${state.player.lvl}</strong><br/>
+          Lenses Collected: <strong>${state.player.unlockedLenses.length} / 5</strong> · Braziers Lit: <strong>${state.flags.litBraziers.size} / 3</strong><br/>
+          Endings Unlocked: <strong>${unlockedEndings.size} / 3</strong>
+        </div>
+      </div>
+      <div class="choice-list">
+        <button class="choice-btn" id="btn-bonus-shards">
+          <div>📺 Claim 2× Ember Shards Bonus (Simulated Rewarded Ad)</div>
+          <div class="choice-tag">Carries +${state.player.shards} bonus shards into Chapter II Teaser</div>
+        </button>
+        <button class="choice-btn" id="btn-replay">
+          <div>🔄 Replay Chapter I (Try Another Branch!)</div>
+          <div class="choice-tag">Keep your Ending Codex (${unlockedEndings.size}/3 unlocked)</div>
+        </button>
+      </div>
+    `);
+    document.getElementById('btn-bonus-shards').onclick = (e) => {
+      e.currentTarget.disabled = true;
+      logEvent('ad_rewarded_complete', { placement: 'chapter_clear_2x' });
+      showToast(`✨ 2× Bonus Claimed! Total: ${state.player.shards * 2} Shards.`);
+    };
+    document.getElementById('btn-replay').onclick = () => {
+      closeModal();
+      state = createFreshState();
+      logEvent('chapter_start', { chapter: 1, replay: true });
+      updateHUD();
+      showToast('🏮 A new dusk falls over the Sunken Vale...');
+    };
+  }
+
+  // =========================================================================
+  // 8. TACTICAL FLAME-STANCE COMBAT SYSTEM
+  // =========================================================================
+  function startCombat(enemyKey, entityId) {
+    const tpl = ENEMIES[enemyKey];
+    const p = state.player;
+    if (p.charm === 'mothwing') p.spark = Math.min(p.maxSpark, p.spark + 2);
+    state.combat = {
+      enemyKey, entityId,
+      name: tpl.name, icon: tpl.icon, color: tpl.color,
+      hp: tpl.maxHp, maxHp: tpl.maxHp,
+      shield: tpl.startShield,
+      pattern: tpl.pattern, turnIdx: 0, turnCount: 1,
+      scorched: false, chillTurns: 0,
+      phase2Triggered: false, mothHelped: false,
+      reviveUsed: false, busy: false,
+      shakeT: 0, enemyFlash: 0, playerFlash: 0
+    };
+    AudioFX.slash();
+    logEvent('combat_start', { enemy_id: enemyKey });
+    elCombatLog.textContent = `${tpl.name} emerges from the fog! Watch its telegraphed intent.`;
+    updateHUD();
+  }
+
+  function currentIntent() {
+    const c = state.combat;
+    return c.pattern[c.turnIdx % c.pattern.length];
+  }
+
+  function updateCombatButtons() {
+    const c = state.combat;
+    if (!c) return;
+    const p = state.player;
+    const lens = LENSES[p.lens];
+    document.getElementById('desc-slash').textContent = `Deal ${p.baseAtk} dmg`;
+    document.getElementById('lbl-lens-act').textContent = `🔮 ${lens.skill}`;
+    document.getElementById('desc-lens-act').textContent = lens.desc.split('.')[0];
+    document.getElementById('cnt-tonic').textContent = p.tonics;
+    document.getElementById('cnt-flask').textContent = p.flasks;
+
+    document.getElementById('act-slash').disabled = c.busy;
+    document.getElementById('act-flare').disabled = c.busy || p.oil < 15;
+    document.getElementById('act-ward').disabled = c.busy;
+    document.getElementById('act-lens').disabled = c.busy || p.spark < 2 || p.oil < (lens.costOil || 0);
+    document.getElementById('act-tonic').disabled = c.busy || p.tonics <= 0 || p.hp >= p.maxHp;
+    document.getElementById('act-flask').disabled = c.busy || p.flasks <= 0 || p.oil >= p.maxOil;
+  }
+
+  function applyDamageToEnemy(rawDmg, { pierce = false, breakShield = 0 } = {}) {
+    const c = state.combat;
+    if (breakShield > 0 && c.shield > 0) {
+      c.shield = Math.max(0, c.shield - breakShield);
+    }
+    let dmg = rawDmg;
+    if (c.scorched) dmg = Math.round(dmg * 1.25);
+    if (!pierce && c.shield > 0) dmg = Math.max(2, Math.round(dmg * 0.5));
+    c.hp = Math.max(0, c.hp - dmg);
+    c.enemyFlash = 1;
+    c.shakeT = 0.22;
+    spawnCombatFloat(295, 130, `-${dmg}`, '#ffd166');
+    return dmg;
+  }
+
+  function playerCombatAction(kind) {
+    const c = state.combat;
+    if (!c || c.busy) return;
+    const p = state.player;
+    let warded = false;
+
+    if (kind === 'tonic') {
+      p.tonics -= 1; p.hp = Math.min(p.maxHp, p.hp + 35);
+      AudioFX.chime(5); spawnCombatFloat(105, 140, '+35 HP', '#4ecdc4');
+      elCombatLog.textContent = 'Used Warm Tonic (+35 HP). Still your turn!';
+      updateHUD(); return;
+    }
+    if (kind === 'flask') {
+      p.flasks -= 1; p.oil = Math.min(p.maxOil, p.oil + 40);
+      AudioFX.chime(6); spawnCombatFloat(105, 140, '+40 Oil', '#ffd166');
+      elCombatLog.textContent = 'Used Amber Oil Flask (+40 Oil). Still your turn!';
+      updateHUD(); return;
+    }
+
+    c.busy = true;
+    if (kind === 'slash') {
+      const oilGain = p.charm === 'tinker' ? 8 : 5;
+      p.oil = Math.min(p.maxOil, p.oil + oilGain);
+      p.spark = Math.min(p.maxSpark, p.spark + 1);
+      const dealt = applyDamageToEnemy(p.baseAtk);
+      AudioFX.slash();
+      elCombatLog.textContent = `Vael slashes for ${dealt} dmg (+1 Spark, +${oilGain} Oil).`;
+    } else if (kind === 'flare') {
+      p.oil = Math.max(0, p.oil - 15);
+      const dealt = applyDamageToEnemy(Math.round(p.baseAtk * 1.4), { breakShield: 2 });
+      c.scorched = true;
+      AudioFX.flare();
+      elCombatLog.textContent = `🔥 Flare scorches ${c.name} for ${dealt} dmg & shatters Shields!`;
+    } else if (kind === 'ward') {
+      warded = true;
+      if (p.charm === 'sanctuary') p.hp = Math.min(p.maxHp, p.hp + 5);
+      AudioFX.ward();
+      elCombatLog.textContent = '🛡️ Vael raises a radiant Ward (-65% dmg, Counter-Spark ready).';
+    } else if (kind === 'lens') {
+      const lens = LENSES[p.lens];
+      p.spark -= 2;
+      if (lens.costOil) p.oil = Math.max(0, p.oil - lens.costOil);
+      if (lens.selfDmg) p.hp = Math.max(1, p.hp - lens.selfDmg);
+      if (lens.bonusOil) p.oil = Math.min(p.maxOil, p.oil + lens.bonusOil);
+      const dealt = applyDamageToEnemy(Math.round(p.baseAtk * lens.dmgMult), {
+        pierce: !!lens.pierce, breakShield: lens.breakShield || 0
+      });
+      if (lens.scorch) c.scorched = true;
+      if (lens.chill) c.chillTurns = lens.chill;
+      AudioFX.flare();
+      elCombatLog.textContent = `🔮 ${lens.skill} hits for ${dealt} dmg!`;
+    }
+    updateHUD();
+
+    // Check Phase 2 Boss & Victory
+    if (c.hp <= 0) {
+      setTimeout(() => endCombatVictory(), 520);
+      return;
+    }
+
+    if (c.enemyKey === 'glassWarden' && !c.phase2Triggered && c.hp <= c.maxHp * 0.5) {
+      c.phase2Triggered = true;
+      c.shield = 2;
+      if (state.flags.mothStatus === 'allied' && !c.mothHelped) {
+        c.mothHelped = true;
+        c.shield = 0;
+        p.oil = Math.min(p.maxOil, p.oil + 30);
+        AudioFX.brazier();
+        showToast('🦋 Ser Kaelen swoops in! Warden\'s Prism Shield shattered (+30 Oil)!');
+      } else {
+        showToast('⏳ Phase 2: The Glass Warden enters Shattered Dawn!');
+      }
+    }
+
+    // Enemy Turn
+    setTimeout(() => resolveEnemyTurn(warded), 560);
+  }
+
+  function resolveEnemyTurn(warded) {
+    const c = state.combat;
+    if (!c) return;
+    const p = state.player;
+    const intent = currentIntent();
+    c.scorched = false;
+
+    if (intent.type === 'guard') {
+      c.shield = Math.min(3, c.shield + (intent.shield || 1));
+      AudioFX.ward();
+      elCombatLog.textContent = `${c.name} casts ${intent.label} (+${intent.shield} Shadow-Shield).`;
+    } else if (intent.type === 'charge') {
+      AudioFX.chime(0);
+      elCombatLog.textContent = `⚠️ ${c.name} is ${intent.label}! Ward next turn!`;
+    } else {
+      let dmg = intent.dmg;
+      if (c.chillTurns > 0) { dmg = Math.round(dmg * 0.65); c.chillTurns--; }
+      if (warded) dmg = Math.max(1, Math.round(dmg * 0.35));
+      p.hp = Math.max(0, p.hp - dmg);
+      c.playerFlash = 1;
+      AudioFX.hit();
+      spawnCombatFloat(105, 145, `-${dmg}`, '#ff6b81');
+
+      let extra = '';
+      if (intent.oilDrain && !warded) {
+        p.oil = Math.max(0, p.oil - intent.oilDrain);
+        extra = ` & drained ${intent.oilDrain} Oil`;
+      }
+      if (warded) {
+        const counterBase = p.charm === 'mothwing' ? 12 : 8;
+        const cdmg = applyDamageToEnemy(counterBase, { pierce: true });
+        extra += ` · Counter-Spark dealt ${cdmg}!`;
+      }
+      elCombatLog.textContent = `${c.name} used ${intent.label} (-${dmg} HP${extra}).`;
+    }
+
+    c.turnIdx += 1;
+    c.turnCount += 1;
+    c.busy = false;
+    updateHUD();
+
+    if (c.hp <= 0) {
+      setTimeout(() => endCombatVictory(), 420);
+      return;
+    }
+    if (p.hp <= 0) {
+      openDefeatModal();
+    }
+  }
+
+  function endCombatVictory() {
+    const c = state.combat;
+    const tpl = ENEMIES[c.enemyKey];
+    state.flags.defeatedEntities.add(c.entityId);
+    state.player.shards += tpl.shards;
+    state.combat = null;
+    AudioFX.victory();
+    logEvent('combat_end', { enemy_id: c.enemyKey, result: 'win', turns: c.turnCount, revive: c.reviveUsed });
+
+    if (c.enemyKey === 'mothKnight') {
+      state.flags.mothStatus = 'defeated';
+      if (!state.player.unlockedLenses.includes('halberd')) state.player.unlockedLenses.push('halberd');
+      state.player.lens = 'halberd';
+      logEvent('quest_complete', { quest: 'stolen_ember', outcome: 'defeated' });
+      showToast(`⚔️ Defeated Moth-Knight! Claimed Hollow Halberd Lens & +${tpl.shards} Shards.`);
+    } else if (c.enemyKey === 'glassWarden') {
+      state.flags.wardenDefeated = true;
+      showToast('☀️ The Glass Warden falls! Approach the First Sun-Jar.');
+    } else {
+      showToast(`✨ Victory! +${tpl.xp} XP, +${tpl.shards} Ember Shards.`);
+    }
+    grantXp(tpl.xp);
+    updateHUD();
+  }
+
+  function openDefeatModal() {
+    const c = state.combat;
+    AudioFX.defeat();
+    logEvent('combat_end', { enemy_id: c.enemyKey, result: 'defeat', turns: c.turnCount });
+    openModal(`
+      <div class="modal-hdr"><div class="modal-title">🕯️ Your Lantern Guttered Out</div></div>
+      <div class="dlg-text">The fog closes in around Vael—yet a faint ember still glows inside the brass frame.</div>
+      <div class="choice-list">
+        ${!c.reviveUsed ? `
+          <button class="choice-btn" id="btn-revive-ad">
+            <div>📺 Relight the Lantern (Simulated Rewarded Ad)</div>
+            <div class="choice-tag">1× Per Battle · Revive immediately with 70% HP & +40 Oil</div>
+          </button>
+        ` : ''}
+        <button class="choice-btn" id="btn-respawn-camp">
+          <div>🔥 Awaken at Campfire Haven (Free)</div>
+          <div class="choice-tag">Keep all XP, quests, gear & lit braziers</div>
+        </button>
+      </div>
+    `);
+    const revBtn = document.getElementById('btn-revive-ad');
+    if (revBtn) {
+      revBtn.onclick = () => {
+        c.reviveUsed = true;
+        state.player.hp = Math.round(state.player.maxHp * 0.7);
+        state.player.oil = Math.min(state.player.maxOil, state.player.oil + 40);
+        logEvent('ad_rewarded_complete', { placement: 'relight_lantern_revive' });
+        AudioFX.brazier();
+        closeModal(); updateHUD();
+        elCombatLog.textContent = '🔥 Lantern relit! Vael rises with renewed flame!';
+      };
+    }
+    document.getElementById('btn-respawn-camp').onclick = () => {
+      state.combat = null;
+      state.player.hp = state.player.maxHp;
+      state.player.oil = Math.max(state.player.oil, 65);
+      closeModal();
+      enterRoom('haven', 200, 205);
+      showToast('🔥 Awakened safely at Campfire Haven.');
+    };
+  }
+
+  // =========================================================================
+  // 9. MODALS: QUESTS, GEAR, VALE MAP, TELEMETRY
+  // =========================================================================
+  function openQuestsModal() {
+    const q = [
+      {
+        name: 'Main · The Bottled Dawn',
+        done: state.flags.wardenDefeated,
+        desc: state.flags.wardenDefeated
+          ? 'The Glass Warden is defeated! Inspect the First Sun-Jar in the Belltower Crypt.'
+          : 'Reach the Belltower Crypt north of Tollgate Chapel and confront the Glass Warden.'
+      },
+      {
+        name: 'Orin · Shattered Focus',
+        done: state.flags.orinQuest !== 'active',
+        desc: state.flags.orinQuest === 'returned' ? 'Returned the Amber Focus Prism to Orin (Solar Prism Lens + 30% discount).'
+          : state.flags.orinQuest === 'kept' ? 'Kept the raw Amber Focus Prism (Volatile Shard Lens equipped).'
+          : state.flags.hasPrism ? 'You found the Amber Focus Prism! Bring it back to Orin in Campfire Haven.'
+          : 'Search Glassblower\'s Hollow (east of Haven) for Orin\'s stolen Amber Focus Prism.'
+      },
+      {
+        name: 'Sister Maren · The Dying Choir',
+        done: state.flags.marenQuest !== 'active',
+        desc: state.flags.marenQuest === 'helped' ? 'Shared 25 Oil to relight the Chapel Altar (Silver Bell-Key & Sanctuary Charm).'
+          : state.flags.marenQuest === 'refused' ? 'Refused Maren and took the Rusted Bell-Key.'
+          : 'Visit Sister Maren inside Tollgate Chapel north of the Weeping Causeway.'
+      },
+      {
+        name: 'Ser Kaelen · The Stolen Ember',
+        done: state.flags.mothStatus !== 'guarding',
+        desc: state.flags.mothStatus === 'allied' ? 'Returned the Cracked Sun-Phial! Ser Kaelen will aid you against the Warden.'
+          : state.flags.mothStatus === 'defeated' ? 'Defeated the Moth-Knight in single combat (Hollow Halberd Lens claimed).'
+          : state.flags.hasSunPhial ? 'You hold the Cracked Sun-Phial. Speak with the Moth-Knight in Tollgate Chapel.'
+          : 'Explore the Weeping Causeway for a lost Sun-Phial—or face the Moth-Knight directly.'
+      }
+    ];
+    openModal(`
+      <div class="modal-hdr">
+        <div class="modal-title">📜 Quest Journal</div>
+        <button class="close-btn" id="q-close">✕</button>
+      </div>
+      ${q.map(item => `
+        <div class="card">
+          <div class="card-top">
+            <span class="card-name">${item.name}</span>
+            <span class="pill ${item.done ? 'done' : ''}">${item.done ? 'Complete' : 'Active'}</span>
+          </div>
+          <div class="card-desc">${item.desc}</div>
+        </div>
+      `).join('')}
+    `);
+    document.getElementById('q-close').onclick = closeModal;
+  }
+
+  function openGearModal() {
+    const p = state.player;
+    const lensCards = p.unlockedLenses.map(id => {
+      const l = LENSES[id];
+      const eq = p.lens === id;
+      return `
+        <div class="card ${eq ? 'equipped' : ''}">
+          <div class="card-top"><span class="card-name">🔮 ${l.name} (${l.skill})</span>${eq ? '<span class="pill">Equipped</span>' : ''}</div>
+          <div class="card-desc">${l.desc}</div>
+          ${!eq ? `<button class="equip-btn" data-lens="${id}">Equip Lens</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const charmCards = p.unlockedCharms.map(id => {
+      const ch = CHARMS[id];
+      const eq = p.charm === id;
+      return `
+        <div class="card ${eq ? 'equipped' : ''}">
+          <div class="card-top"><span class="card-name">📿 ${ch.name}</span>${eq ? '<span class="pill">Equipped</span>' : ''}</div>
+          <div class="card-desc">${ch.desc}</div>
+          ${!eq ? `<button class="equip-btn" data-charm="${id}">Equip Charm</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    openModal(`
+      <div class="modal-hdr">
+        <div class="modal-title">🎒 Vael's Lantern & Gear</div>
+        <button class="close-btn" id="g-close">✕</button>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="card-name">Stats · Lv.${p.lvl} Lamplighter</span><span class="pill">XP ${p.xp}/${p.nextXp}</span></div>
+        <div class="card-desc">Base ATK: <strong>${p.baseAtk}</strong> · Keeper Rep: <strong>${p.keeperRep}</strong> · Seeker Rep: <strong>${p.seekerRep}</strong> · Endings: <strong>${unlockedEndings.size}/3</strong></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="mini-btn" style="flex:1" id="bag-tonic" ${p.tonics<=0||p.hp>=p.maxHp?'disabled':''}>🧪 Warm Tonic (${p.tonics})</button>
+        <button class="mini-btn" style="flex:1" id="bag-flask" ${p.flasks<=0||p.oil>=p.maxOil?'disabled':''}>🫙 Oil Flask (${p.flasks})</button>
+      </div>
+      <div style="font-size:12px;color:var(--amber);font-weight:700;">LANTERN LENSES (${p.unlockedLenses.length}/5)</div>
+      ${lensCards}
+      <div style="font-size:12px;color:var(--teal);font-weight:700;">RELIC CHARMS (${p.unlockedCharms.length}/3)</div>
+      ${charmCards}
+    `);
+    document.getElementById('g-close').onclick = closeModal;
+    elModal.querySelectorAll('[data-lens]').forEach(b => b.onclick = () => {
+      p.lens = b.dataset.lens; AudioFX.chime(5); updateHUD(); openGearModal();
+    });
+    elModal.querySelectorAll('[data-charm]').forEach(b => b.onclick = () => {
+      p.charm = b.dataset.charm; recalcStats(); AudioFX.chime(6); updateHUD(); openGearModal();
+    });
+    document.getElementById('bag-tonic').onclick = () => {
+      p.tonics -= 1; p.hp = Math.min(p.maxHp, p.hp + 35); AudioFX.chime(5); updateHUD(); openGearModal();
+    };
+    document.getElementById('bag-flask').onclick = () => {
+      p.flasks -= 1; p.oil = Math.min(p.maxOil, p.oil + 40); AudioFX.chime(6); updateHUD(); openGearModal();
+    };
+  }
+
+  function openMapModal() {
+    const node = (id, title, sub, wide = false) => {
+      const here = state.roomId === id;
+      const seen = state.visitedRooms.has(id);
+      return `<div class="map-node ${here?'here':''} ${wide?'wide':''}">
+        <strong>${here ? '🏮 ' : ''}${seen ? title : '??? (Unexplored)'}</strong>
+        <div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">${sub}</div>
+      </div>`;
+    };
+    const gate = canOpenCryptGate();
+    openModal(`
+      <div class="modal-hdr">
+        <div class="modal-title">🗺️ Map of the Sunken Vale</div>
+        <button class="close-btn" id="m-close">✕</button>
+      </div>
+      <div class="map-grid">
+        ${node('crypt', 'Belltower Crypt', gate.ok ? 'Gate Unsealed · Boss Arena' : 'Sealed · Needs Key/Braziers + Moth-Knight', true)}
+        ${node('chapel', 'Tollgate Chapel', 'Sister Maren · Moth-Knight', true)}
+        ${node('causeway', 'Weeping Causeway', state.flags.litBraziers.has('brazier_causeway') ? 'Brazier Lit 🔥' : 'Brazier Unlit')}
+        ${node('hollow', 'Glassblower\'s Hollow', state.flags.litBraziers.has('brazier_hollow') ? 'Brazier Lit 🔥' : 'Orin\'s Prism East')}
+        ${node('haven', 'Campfire Haven (Hub)', 'Orin the Tinker · Waystone', true)}
+      </div>
+    `);
+    document.getElementById('m-close').onclick = closeModal;
+  }
+
+  function openTelemetryModal() {
+    openModal(`
+      <div class="modal-hdr">
+        <div class="modal-title">📊 Firebase & AdMob Mock Telemetry</div>
+        <button class="close-btn" id="t-close">✕</button>
+      </div>
+      <div class="card-desc">Zero real spend or network calls. Validates Project GF event schema before Unity port.</div>
+      <div>
+        ${telemetryLog.length ? telemetryLog.map(e => `<div class="log-line">[${e.stamp}] <strong>${e.name}</strong> ${JSON.stringify(e.params)}</div>`).join('') : '<div class="log-line">No events yet.</div>'}
+      </div>
+    `);
+    document.getElementById('t-close').onclick = closeModal;
+  }
+
+  // =========================================================================
+  // 10. CANVAS RENDERING & PARTICLES (60 FPS Procedural Art)
+  // =========================================================================
+  const LOGICAL_W = 400, LOGICAL_H = 320;
+  const particles = [];
+  const floats = [];
+
+  function spawnBurst(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 24 + Math.random() * 68;
+      particles.push({ x, y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, life: 0.5 + Math.random()*0.4, maxLife: 0.9, color, r: 2 + Math.random()*2.5 });
+    }
+  }
+  function spawnCombatFloat(x, y, text, color) {
+    floats.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Input handling (Tap-to-move, Drag joystick, Keyboard)
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if ((e.key === 'e' || e.key === ' ') && !state.combat && !elOverlay.classList.contains('open')) {
+      if (state.nearbyTarget) { e.preventDefault(); interactWith(state.nearbyTarget); }
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  let pointerDown = false;
+  function canvasToLogical(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+      y: ((clientY - rect.top) / rect.height) * LOGICAL_H
+    };
+  }
+
+  function handlePointer(clientX, clientY, isTap) {
+    if (state.combat || elOverlay.classList.contains('open')) return;
+    AudioFX.init();
+    const pt = canvasToLogical(clientX, clientY);
+    state.player.targetX = clamp(pt.x, 34, LOGICAL_W - 34);
+    state.player.targetY = clamp(pt.y, 34, LOGICAL_H - 34);
+
+    if (isTap) {
+      // Check if user tapped directly on an entity or exit
+      const ents = getActiveEntities(state.roomId);
+      for (const e of ents) {
+        if (dist(pt.x, pt.y, e.x, e.y) < 32) {
+          state.pendingInteract = { kind: 'entity', ref: e };
+          return;
+        }
+      }
+      for (const ex of ROOM_DEFS[state.roomId].exits) {
+        if (dist(pt.x, pt.y, ex.x, ex.y) < 38) {
+          state.pendingInteract = { kind: 'exit', ref: ex };
+          return;
+        }
+      }
+      state.pendingInteract = null;
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => { pointerDown = true; handlePointer(e.clientX, e.clientY, true); });
+  canvas.addEventListener('pointermove', e => { if (pointerDown) handlePointer(e.clientX, e.clientY, false); });
+  window.addEventListener('pointerup', () => { pointerDown = false; });
+
+  // Ambient floating embers
+  const ambientMotes = Array.from({ length: 24 }, () => ({
+    x: Math.random() * LOGICAL_W, y: Math.random() * LOGICAL_H,
+    vy: -6 - Math.random() * 10, phase: Math.random() * Math.PI * 2
+  }));
+
+  let lastTs = performance.now();
+  let stepCooldown = 0;
+
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const t = ts * 0.001;
+
+    if (!state.combat && !elOverlay.classList.contains('open')) {
+      updateExploration(dt);
+    }
+    updateParticles(dt);
+    render(t, dt);
+    requestAnimationFrame(tick);
+  }
+
+  function updateExploration(dt) {
+    const p = state.player;
+    const spd = 138;
+    let kx = 0, ky = 0;
+    if (keys['w'] || keys['arrowup']) ky -= 1;
+    if (keys['s'] || keys['arrowdown']) ky += 1;
+    if (keys['a'] || keys['arrowleft']) kx -= 1;
+    if (keys['d'] || keys['arrowright']) kx += 1;
+
+    if (kx || ky) {
+      const len = Math.hypot(kx, ky);
+      p.x = clamp(p.x + (kx / len) * spd * dt, 34, LOGICAL_W - 34);
+      p.y = clamp(p.y + (ky / len) * spd * dt, 34, LOGICAL_H - 34);
+      p.targetX = p.x; p.targetY = p.y;
+      state.pendingInteract = null;
+      stepCooldown -= dt;
+      if (stepCooldown <= 0) { AudioFX.step(); stepCooldown = 0.28; }
+    } else {
+      const dx = p.targetX - p.x, dy = p.targetY - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 3) {
+        const mv = Math.min(d, spd * dt);
+        p.x += (dx / d) * mv; p.y += (dy / d) * mv;
+        stepCooldown -= dt;
+        if (stepCooldown <= 0) { AudioFX.step(); stepCooldown = 0.28; }
+      }
+    }
+
+    // Find closest interactive entity or exit
+    let best = null, bestD = 54;
+    for (const e of getActiveEntities(state.roomId)) {
+      const d = dist(p.x, p.y, e.x, e.y);
+      if (d < bestD) {
+        bestD = d;
+        const verb = e.type === 'enemy' ? 'Fight' : e.type === 'npc' ? 'Speak with' : e.type === 'brazier' ? (state.flags.litBraziers.has(e.id) ? 'Warm at' : 'Ignite (10 Oil)') : 'Inspect';
+        best = { kind: 'entity', ref: e, actionLabel: `${verb} ${e.label}` };
+      }
+    }
+    for (const ex of ROOM_DEFS[state.roomId].exits) {
+      const d = dist(p.x, p.y, ex.x, ex.y);
+      if (d < 44 && d < bestD) {
+        bestD = d;
+        best = { kind: 'exit', ref: ex, actionLabel: `Travel: ${ex.label}` };
+      }
+    }
+
+    const prevLabel = state.nearbyTarget ? state.nearbyTarget.actionLabel : '';
+    const nextLabel = best ? best.actionLabel : '';
+    state.nearbyTarget = best;
+    if (prevLabel !== nextLabel) updateHUD();
+
+    // Auto-trigger if user tapped a specific target and arrived
+    if (state.pendingInteract) {
+      const ref = state.pendingInteract.ref;
+      if (dist(p.x, p.y, ref.x, ref.y) < 42) {
+        const pending = state.pendingInteract;
+        state.pendingInteract = null;
+        interactWith(pending);
+      }
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.y -= 28 * dt; f.life -= dt;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+    for (const m of ambientMotes) {
+      m.y += m.vy * dt;
+      if (m.y < -10) { m.y = LOGICAL_H + 10; m.x = Math.random() * LOGICAL_W; }
+    }
+  }
+
+  function render(t, dt) {
+    const w = canvas.width, h = canvas.height;
+    ctx2d.save();
+    ctx2d.scale(w / LOGICAL_W, h / LOGICAL_H);
+
+    if (state.combat) {
+      renderCombatStage(t, dt);
+    } else {
+      renderExplorationRoom(t);
+    }
+
+    // Particles
+    for (const pt of particles) {
+      ctx2d.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+      ctx2d.fillStyle = pt.color;
+      ctx2d.beginPath(); ctx2d.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx2d.fill();
+    }
+    ctx2d.globalAlpha = 1;
+    ctx2d.restore();
+  }
+
+  function renderExplorationRoom(t) {
+    const room = ROOM_DEFS[state.roomId];
+    const p = state.player;
+
+    // Floor & stone tiles
+    ctx2d.fillStyle = room.floorColor;
+    ctx2d.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+    ctx2d.strokeStyle = 'rgba(255,255,255,0.035)';
+    ctx2d.lineWidth = 1;
+    for (let x = 20; x < LOGICAL_W; x += 40) {
+      ctx2d.beginPath(); ctx2d.moveTo(x, 20); ctx2d.lineTo(x, LOGICAL_H - 20); ctx2d.stroke();
+    }
+    for (let y = 20; y < LOGICAL_H; y += 40) {
+      ctx2d.beginPath(); ctx2d.moveTo(20, y); ctx2d.lineTo(LOGICAL_W - 20, y); ctx2d.stroke();
+    }
+
+    // Border walls
+    ctx2d.strokeStyle = room.wallColor;
+    ctx2d.lineWidth = 26;
+    ctx2d.strokeRect(13, 13, LOGICAL_W - 26, LOGICAL_H - 26);
+
+    // Exits
+    for (const ex of room.exits) {
+      const pulse = 0.55 + Math.sin(t * 3.2) * 0.25;
+      ctx2d.fillStyle = ex.lockedGate && !canOpenCryptGate().ok
+        ? `rgba(231, 76, 99, ${pulse * 0.55})`
+        : `rgba(245, 176, 65, ${pulse * 0.55})`;
+      ctx2d.fillRect(ex.x - ex.w / 2, ex.y - ex.h / 2, ex.w, ex.h);
+      ctx2d.fillStyle = '#eef1f7';
+      ctx2d.font = 'bold 10px sans-serif';
+      ctx2d.textAlign = 'center';
+      const ly = ex.y < 50 ? ex.y + 24 : ex.y > 270 ? ex.y - 16 : ex.y - 42;
+      ctx2d.fillText(ex.label, clamp(ex.x, 76, LOGICAL_W - 76), ly);
+    }
+
+    // Walk target ring
+    if (dist(p.x, p.y, p.targetX, p.targetY) > 6) {
+      ctx2d.strokeStyle = 'rgba(255, 209, 102, 0.45)';
+      ctx2d.lineWidth = 1.5;
+      ctx2d.beginPath(); ctx2d.arc(p.targetX, p.targetY, 7 + Math.sin(t*8)*2, 0, Math.PI * 2); ctx2d.stroke();
+    }
+
+    // Entities
+    const lightSources = [{ x: p.x, y: p.y, r: 78 + (p.oil / 100) * 86 + Math.sin(t * 9) * 3 }];
+    for (const e of getActiveEntities(state.roomId)) {
+      const bob = Math.sin(t * 3 + e.x) * 2.2;
+      if (e.type === 'brazier') {
+        const lit = state.flags.litBraziers.has(e.id);
+        if (lit) lightSources.push({ x: e.x, y: e.y, r: 105 + Math.sin(t * 7 + e.x) * 5 });
+        ctx2d.fillStyle = lit ? '#ff9f43' : '#4b556d';
+        ctx2d.beginPath(); ctx2d.arc(e.x, e.y, 13, 0, Math.PI * 2); ctx2d.fill();
+        ctx2d.font = '16px sans-serif'; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+        ctx2d.fillText(lit ? '🔥' : '🕯️', e.x, e.y - 1);
+      } else {
+        const ringColor = e.type === 'enemy' ? 'rgba(231,76,99,0.55)' : e.type === 'loot' ? 'rgba(78,205,196,0.65)' : 'rgba(255,209,102,0.6)';
+        ctx2d.strokeStyle = ringColor;
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath(); ctx2d.arc(e.x, e.y + bob, 16, 0, Math.PI * 2); ctx2d.stroke();
+        ctx2d.fillStyle = 'rgba(12,16,30,0.85)';
+        ctx2d.fill();
+        ctx2d.font = '18px sans-serif'; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+        const icon = e.type === 'enemy' ? ENEMIES[e.enemyId].icon : e.icon;
+        ctx2d.fillText(icon, e.x, e.y + bob);
+      }
+      ctx2d.fillStyle = '#d7dff2';
+      ctx2d.font = '600 9.5px sans-serif'; ctx2d.textAlign = 'center';
+      ctx2d.fillText(e.label, e.x, e.y + 26);
+    }
+
+    // Vael (Player)
+    const pBob = Math.sin(t * 4.5) * 1.5;
+    ctx2d.fillStyle = 'rgba(255,209,102,0.22)';
+    ctx2d.beginPath(); ctx2d.arc(p.x, p.y, 20, 0, Math.PI * 2); ctx2d.fill();
+    ctx2d.fillStyle = '#2d3a5e';
+    ctx2d.beginPath(); ctx2d.arc(p.x, p.y + pBob, 12, 0, Math.PI * 2); ctx2d.fill();
+    ctx2d.strokeStyle = '#ffd166'; ctx2d.lineWidth = 2; ctx2d.stroke();
+    // Held Lantern
+    ctx2d.fillStyle = '#ffd166';
+    ctx2d.beginPath(); ctx2d.arc(p.x + 11, p.y + pBob - 3, 4.5, 0, Math.PI * 2); ctx2d.fill();
+
+    // Ambient embers
+    ctx2d.fillStyle = 'rgba(255, 209, 102, 0.35)';
+    for (const m of ambientMotes) {
+      ctx2d.beginPath();
+      ctx2d.arc(m.x + Math.sin(t + m.phase) * 8, m.y, 1.5, 0, Math.PI * 2);
+      ctx2d.fill();
+    }
+
+    // Dynamic Darkness / Fog Mask punched out by Lantern + Lit Braziers
+    const darkAlpha = clamp(0.86 - room.ambientLight - (state.flags.litBraziers.size * 0.05), 0.25, 0.84);
+    const maskGrad = ctx2d.createRadialGradient(p.x, p.y, 16, p.x, p.y, lightSources[0].r);
+    maskGrad.addColorStop(0, 'rgba(255, 200, 110, 0.06)');
+    maskGrad.addColorStop(0.55, `rgba(9, 11, 20, ${darkAlpha * 0.35})`);
+    maskGrad.addColorStop(1, `rgba(7, 9, 18, ${darkAlpha})`);
+    ctx2d.fillStyle = maskGrad;
+    ctx2d.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+    // Extra warm glow around lit braziers
+    for (let i = 1; i < lightSources.length; i++) {
+      const ls = lightSources[i];
+      const g = ctx2d.createRadialGradient(ls.x, ls.y, 4, ls.x, ls.y, ls.r * 0.75);
+      g.addColorStop(0, 'rgba(255, 190, 90, 0.26)');
+      g.addColorStop(1, 'rgba(255, 190, 90, 0)');
+      ctx2d.fillStyle = g;
+      ctx2d.fillRect(ls.x - ls.r, ls.y - ls.r, ls.r * 2, ls.r * 2);
+    }
+  }
+
+  function renderCombatStage(t, dt) {
+    const c = state.combat;
+    if (c.shakeT > 0) c.shakeT = Math.max(0, c.shakeT - dt);
+    if (c.enemyFlash > 0) c.enemyFlash = Math.max(0, c.enemyFlash - dt * 4);
+    if (c.playerFlash > 0) c.playerFlash = Math.max(0, c.playerFlash - dt * 4);
+
+    const sx = c.shakeT > 0 ? (Math.random() - 0.5) * 8 : 0;
+    const sy = c.shakeT > 0 ? (Math.random() - 0.5) * 8 : 0;
+    ctx2d.translate(sx, sy);
+
+    // Atmospheric Arena Backdrop
+    const bg = ctx2d.createRadialGradient(200, 150, 20, 200, 160, 250);
+    bg.addColorStop(0, '#222845');
+    bg.addColorStop(1, '#080a14');
+    ctx2d.fillStyle = bg;
+    ctx2d.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+    // Arena ground ellipses
+    ctx2d.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx2d.beginPath(); ctx2d.ellipse(105, 232, 48, 13, 0, 0, Math.PI * 2); ctx2d.fill();
+    ctx2d.beginPath(); ctx2d.ellipse(295, 224, 56, 15, 0, 0, Math.PI * 2); ctx2d.fill();
+
+    // Vael on Left
+    const vBob = Math.sin(t * 3.5) * 3;
+    const vGlow = ctx2d.createRadialGradient(125, 185 + vBob, 4, 125, 185 + vBob, 55);
+    vGlow.addColorStop(0, 'rgba(255, 209, 102, 0.35)');
+    vGlow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+    ctx2d.fillStyle = vGlow;
+    ctx2d.fillRect(40, 110, 160, 150);
+
+    ctx2d.fillStyle = c.playerFlash > 0 ? '#ff6b81' : '#2e3c64';
+    ctx2d.beginPath(); ctx2d.arc(105, 190 + vBob, 26, 0, Math.PI * 2); ctx2d.fill();
+    ctx2d.strokeStyle = '#ffd166'; ctx2d.lineWidth = 3; ctx2d.stroke();
+    ctx2d.font = '26px sans-serif'; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+    ctx2d.fillText('🏮', 105, 191 + vBob);
+    ctx2d.fillStyle = '#eef1f7'; ctx2d.font = 'bold 12px sans-serif';
+    ctx2d.fillText('Vael', 105, 252);
+
+    // Enemy on Right
+    const eBob = Math.sin(t * 2.8 + 1) * 4;
+    ctx2d.fillStyle = c.enemyFlash > 0 ? '#ffffff' : 'rgba(20, 24, 42, 0.9)';
+    ctx2d.beginPath(); ctx2d.arc(295, 178 + eBob, 34, 0, Math.PI * 2); ctx2d.fill();
+    ctx2d.strokeStyle = c.shield > 0 ? '#9b7ede' : c.color;
+    ctx2d.lineWidth = c.shield > 0 ? 4 : 2.5;
+    ctx2d.stroke();
+    ctx2d.font = '34px sans-serif'; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+    ctx2d.fillText(c.icon, 295, 180 + eBob);
+
+    // Enemy Name, HP Bar, Shield Pips
+    ctx2d.fillStyle = '#eef1f7'; ctx2d.font = 'bold 13px Georgia, serif';
+    ctx2d.fillText(c.name, 295, 250);
+    const barW = 118, bx = 295 - barW / 2, by = 262;
+    ctx2d.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx2d.fillRect(bx, by, barW, 9);
+    ctx2d.fillStyle = '#e74c63';
+    ctx2d.fillRect(bx, by, barW * (c.hp / c.maxHp), 9);
+    ctx2d.fillStyle = '#eef1f7'; ctx2d.font = 'bold 10.5px sans-serif';
+    ctx2d.fillText(`${c.hp} / ${c.maxHp} HP`, 295, by + 20);
+
+    // Status badges (Shield / Scorched / Chilled)
+    let statusStr = '';
+    if (c.shield > 0) statusStr += `🛡️×${c.shield}  `;
+    if (c.scorched) statusStr += '🔥Scorched  ';
+    if (c.chillTurns > 0) statusStr += `❄️Chilled(${c.chillTurns})`;
+    if (statusStr) {
+      ctx2d.fillStyle = '#ffd166'; ctx2d.font = 'bold 11px sans-serif';
+      ctx2d.fillText(statusStr.trim(), 295, 298);
+    }
+
+    // Telegraphed Intent Pill above Enemy
+    const intent = currentIntent();
+    const intentText = intent.type === 'guard'
+      ? `NEXT: 🛡️ ${intent.label} (+${intent.shield} Shield)`
+      : intent.type === 'charge'
+      ? `NEXT: ⚠️ ${intent.label}!`
+      : `NEXT: ⚔️ ${intent.label} (${intent.dmg} dmg${intent.oilDrain ? ', -Oil' : ''})`;
+    ctx2d.fillStyle = intent.type === 'heavy' || intent.type === 'charge'
+      ? 'rgba(231, 76, 99, 0.25)' : 'rgba(245, 176, 65, 0.16)';
+    ctx2d.strokeStyle = intent.type === 'heavy' || intent.type === 'charge' ? '#ff6b81' : '#f5b041';
+    ctx2d.lineWidth = 1.2;
+    ctx2d.beginPath();
+    ctx2d.roundRect(145, 38, 232, 28, 10);
+    ctx2d.fill(); ctx2d.stroke();
+    ctx2d.fillStyle = '#fff5e0'; ctx2d.font = 'bold 11px sans-serif';
+    ctx2d.fillText(intentText, 261, 53);
+
+    // Floating Damage Numbers
+    for (const f of floats) {
+      ctx2d.globalAlpha = clamp(f.life, 0, 1);
+      ctx2d.fillStyle = f.color;
+      ctx2d.font = 'bold 18px sans-serif';
+      ctx2d.fillText(f.text, f.x, f.y);
+    }
+    ctx2d.globalAlpha = 1;
+  }
+
+  // =========================================================================
+  // 11. WIRE UP BUTTONS & START
+  // =========================================================================
+  document.getElementById('btn-start').onclick = () => {
+    AudioFX.init();
+    AudioFX.brazier();
+    document.getElementById('title-overlay').style.display = 'none';
+    logEvent('chapter_start', { chapter: 1, replay: false });
+    updateHUD();
+    showToast('🏮 Speak with Orin or head north to the Weeping Causeway.');
+  };
+
+  document.getElementById('btn-mute').onclick = (e) => {
+    const m = AudioFX.toggleMute();
+    e.currentTarget.textContent = m ? '🔇' : '🔊';
+  };
+  document.getElementById('btn-telemetry').onclick = openTelemetryModal;
+  elContextBtn.onclick = () => { if (state.nearbyTarget) interactWith(state.nearbyTarget); };
+  document.getElementById('btn-quests').onclick = openQuestsModal;
+  document.getElementById('btn-bag').onclick = openGearModal;
+  document.getElementById('btn-map').onclick = openMapModal;
+  document.getElementById('btn-rest').onclick = () => {
+    if (state.roomId === 'haven') {
+      state.player.hp = state.player.maxHp;
+      state.player.oil = Math.max(state.player.oil, 65);
+      AudioFX.chime(6);
+      showToast('🔥 Warmed at Haven Hearth: HP Full & Oil restored!');
+      updateHUD();
+    } else {
+      showToast(`🔥 Lantern Oil: ${Math.floor(state.player.oil)}/100 · Return to Haven or light a Brazier to refill.`);
+    }
+  };
+
+  document.getElementById('act-slash').onclick = () => playerCombatAction('slash');
+  document.getElementById('act-flare').onclick = () => playerCombatAction('flare');
+  document.getElementById('act-ward').onclick = () => playerCombatAction('ward');
+  document.getElementById('act-lens').onclick = () => playerCombatAction('lens');
+  document.getElementById('act-tonic').onclick = () => playerCombatAction('tonic');
+  document.getElementById('act-flask').onclick = () => playerCombatAction('flask');
+
+  updateHUD();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
