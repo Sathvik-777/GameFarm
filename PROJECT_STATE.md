@@ -1,11 +1,11 @@
 # Project GF — Live Project State (`PROJECT_STATE.md`)
 
-*Last Updated: 2026-12-19 | Purpose: Enables seamless session recovery across quota resets, restarts, or model switches.*
+*Last Updated: 2026-12-26 | Purpose: Enables seamless session recovery across quota resets, restarts, or model switches.*
 
 ---
 
 ## 1. Current Phase
-**Week 1 — Foundation, Quota Supervisor & Concept Validation** *(Ahead of schedule)*
+**Week 2 — `Game-001` Native Unity Core Build** *(First native Android APK built; awaiting on-device playtest)*
 
 ## 2. Completed Work
 - [x] **Workspace & Environment Audit:** Verified Windows 11 (`C:\` 365.6 GB free), Python `3.11.9`, VS Code, Antigravity Desktop App + `agentapi.bat`.
@@ -27,16 +27,23 @@
   - Scored 3 concepts; selected **Concept #1: *PRISM RICOCHET*** (93/100 — One-Thumb Trajectory Brick-Breaker × Roguelite Synergy Draft).
 - [x] **Playable 9:16 Proof-of-Fun Prototype (`Games/Game-001-Prototype/`):**
   - Built self-contained 60 FPS HTML5 Canvas + procedural pentatonic WebAudio prototype with predictive multi-bounce aiming, Nova/Splitter crystals, 6 stackable Roguelite perks, simulated AdMob Rewarded UX (Revive + Reroll), and live Firebase/AdMob mock telemetry drawer.
+- [x] **Unity 6 (`6000.7.1f1`) Android Build Support Installed (Founder-Approved):** All 11 modules via Unity CLI (`Shared/Tools/install-android-support.ps1`): Android Build Support, OpenJDK 17, NDK r27c, CMake 3.22.1, SDK Build Tools 36.0.0, Platform Tools 37.0.1, SDK Platforms 34/36/37, Command Line Tools 21.0.
+  - Unity CLI lives at `C:\Users\HP\AppData\Local\Packages\UnityTechnologies.UnityHub_2vrhnee42bhxm\LocalCache\Local\Unity\bin\unity.exe` (Hub `-- --headless` commands are deprecated).
+- [x] **Native `Games/Game-001/` (Prism Ricochet) Scaffolded & Built:**
+  - Pure C# zero-allocation `ArenaSimulation` (pooled blocks/orbs/FX, sub-stepped physics, 6 synergies, revive, draft) + `PrismGameController` presentation, procedural sprites & PCM audio, `SafeAreaFitter`, `IAdService` (Google test IDs only) / `IAnalyticsService` mocks.
+  - Code-first `PrismRicochetSceneBootstrapper` generates `MainScene.unity` + PlayerSettings (Force Text, Visible Meta, portrait, `com.projectgf.prismricochet`, Min API 26 / Target API 36, IL2CPP ARM64).
+  - **EditMode tests: 8/8 passing** (headless). **Debug APK built:** `Games/Game-001/Builds/Android/PrismRicochet.apk` (~15.5 MB, git-ignored; rebuild with `Shared/Tools/build-game-001.ps1 -Action Apk`).
 
 ## 3. Pending Tasks
-1. **Founder Playtest of *Prism Ricochet* Prototype:** Confirm whether the core mechanic feels fun enough to promote to native Unity 6 (`Games/Game-001/`) or adjust feel/mechanics first.
-2. **Unity 6 LTS Editor + Android Build Support Setup (One-Time Founder Login):** Open **Unity Hub** from Start Menu, sign in with free Unity Personal account, and install **Unity 6 LTS** with the **Android Build Support** (OpenJDK + Android SDK & NDK Tools) module checked.
-3. **Add `agy` & `git` to New Terminals:** Restart terminal sessions (or add `C:\Users\HP\AppData\Local\agy\bin` to User `PATH` if not added automatically).
-4. **Build Native `Games/Game-001/` in Unity 6 LTS:** Port *Prism Ricochet* using code-first `Editor/` scene bootstrappers, headless EditMode tests, and CLI `.apk` build.
-5. **Google Play Console Registration (Founder Spending Gate — ~₹2,100):** Approve when ready to start identity verification and line up 12 closed testers.
+1. **Founder On-Device Playtest of `PrismRicochet.apk`:** Sideload onto an Android phone (USB + `adb install`, or copy file and allow "Install unknown apps"); report touch feel, readability, orb speed, and difficulty.
+2. **Tune & Polish (Week 2/3):** Adjust feel from playtest feedback; add onboarding, haptics, pause/settings; replace mock services with Firebase Analytics + AdMob SDK (test IDs) + UMP consent.
+3. **Add `git` to PATH for agent terminals:** `git` is not on PATH in agent shells; use `C:\Program Files\Git\cmd\git.exe` until a terminal restart picks it up.
+4. **Google Play Console Registration (Founder Spending Gate — ~₹2,100):** Approve when ready to start identity verification and line up 12 closed testers.
 
 ## 4. Known Issues / Caveats
+- Only one Unity instance may open `Games/Game-001` at a time: close the Unity Editor before running `build-game-001.ps1` (headless runs hold the project lock).
+- Unity warns that the Built-in Render Pipeline is deprecated in Unity 6.x; it still builds fine. Revisit URP migration only if needed (record in `DECISIONS.md` first).
 - None blocking. `agy.exe` auto-resolution is built into `GameFactory/Supervisor/quota.py` even when `C:\Users\HP\AppData\Local\agy\bin` is not yet in `PATH`.
 
 ## 5. Next Recommended Action
-Playtest **Prism Ricochet** (via the standalone Antigravity side-pane preview or `Games/Game-001-Prototype/index.html`) and share thumb-feel feedback, while installing **Unity 6 LTS + Android Build Support** inside Unity Hub so we can immediately build the native Android `.apk`.
+Install `Games/Game-001/Builds/Android/PrismRicochet.apk` on a physical Android phone and share playtest feedback, then iterate on feel and begin Week 3 integration (Firebase Analytics, AdMob test ads, UMP consent).

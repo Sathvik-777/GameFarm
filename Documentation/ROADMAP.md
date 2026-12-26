@@ -6,18 +6,18 @@
 
 ## Week 1 — Foundation, Quota Supervisor & Concept Validation
 - [x] Audit local environment, workspace root (`C:\Project-GF`), and Antigravity CLI/quota interfaces.
-- [ ] Install Git, `agy` CLI, and Unity Hub (+ Unity 6 LTS with Android Build Support).
-- [ ] Scaffold `C:\Project-GF`, `.agents/skills/`, foundational docs, and initialize Git.
-- [ ] Verify live `agy usage --json` schema and build Phase-1 Python Quota Supervisor (`GameFactory/Supervisor/`).
-- [ ] Research & score 3 high-retention casual Android game concepts.
-- [ ] Build & playtest a 9:16 interactive Proof-of-Fun HTML5 prototype of Concept #1 before writing Unity code.
+- [x] Install Git, `agy` CLI, and Unity Hub (+ Unity 6 LTS with Android Build Support).
+- [x] Scaffold `C:\Project-GF`, `.agents/skills/`, foundational docs, and initialize Git.
+- [x] Verify live `agy usage --json` schema and build Phase-1 Python Quota Supervisor (`GameFactory/Supervisor/`).
+- [x] Research & score 3 high-retention casual Android game concepts.
+- [x] Build & playtest a 9:16 interactive Proof-of-Fun HTML5 prototype of Concept #1 before writing Unity code.
 - [ ] *(Founder Decision Gate)* Approve Google Play Console registration (~₹2,100) early so identity verification & 14-day closed testing do not bottleneck Week 4.
 
 ## Week 2 — `Game-001` Native Unity Core Build
-- [ ] Initialize `Games/Game-001/` in Unity 6 LTS (`Force Text`, `Visible Meta Files`, Portrait 9:16, IL2CPP ARM64, Target API 35+).
-- [ ] Port validated prototype mechanics into clean C# runtime + Editor scene-bootstrapper scripts.
+- [x] Initialize `Games/Game-001/` in Unity 6 LTS (`Force Text`, `Visible Meta Files`, Portrait 9:16, IL2CPP ARM64, Target API 36).
+- [x] Port validated prototype mechanics into clean C# runtime + Editor scene-bootstrapper scripts.
 - [ ] Generate & integrate ₹0 visual assets (Nano Banana + Python sprite tooling) and procedural `.wav` SFX.
-- [ ] Write automated Unity EditMode unit tests + headless Android `.apk` build script.
+- [x] Write automated Unity EditMode unit tests + headless Android `.apk` build script.
 - [ ] Playtest native `.apk` on a physical Android phone; tune touch responsiveness and difficulty curve.
 
 ## Week 3 — Polish, Telemetry, AdMob & Store Prep

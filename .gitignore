@@ -29,6 +29,7 @@ build/
 # --- GameFactory Runtime Logs & Ephemeral State ---
 GameFactory/state/*.log
 GameFactory/state/*.tmp
+GameFactory/state/*.xml
 
 # --- Unity (Applies to any Unity project under Games/*/) ---
 [Ll]ibrary/
@@ -45,6 +46,9 @@ Assets/AddressableAssetsData/*/*.bin*
 Assets/StreamingAssets/aa.meta
 Assets/StreamingAssets/aa/*
 *.csproj
+*.slnx
+.utmp/
+Games/*/.vscode/
 *.unityproj
 *.sln
 *.suo

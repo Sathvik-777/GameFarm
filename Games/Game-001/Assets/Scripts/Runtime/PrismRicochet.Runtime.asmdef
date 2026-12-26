@@ -1,0 +1,14 @@
+{
+  "name": "ProjectGF.PrismRicochet",
+  "rootNamespace": "ProjectGF.PrismRicochet",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
