@@ -33,6 +33,9 @@
   - Pure C# zero-allocation `ArenaSimulation` (pooled blocks/orbs/FX, sub-stepped physics, 6 synergies, revive, draft) + `PrismGameController` presentation, procedural sprites & PCM audio, `SafeAreaFitter`, `IAdService` (Google test IDs only) / `IAnalyticsService` mocks.
   - Code-first `PrismRicochetSceneBootstrapper` generates `MainScene.unity` + PlayerSettings (Force Text, Visible Meta, portrait, `com.projectgf.prismricochet`, Min API 26 / Target API 36, IL2CPP ARM64).
   - **EditMode tests: 8/8 passing** (headless). **Debug APK built:** `Games/Game-001/Builds/Android/PrismRicochet.apk` (~15.5 MB, git-ignored; rebuild with `Shared/Tools/build-game-001.ps1 -Action Apk`).
+  - **Playtest Passed (V1):** Founder tested on device and approved V1 gameplay.
+- [x] **Game-001 Playable Ad Created (`Games/Game-001/Marketing/PlayableAd/`):**
+  - Built single-file, zero-external-request HTML5 Playable Ad (`prism-ricochet-playable-ad.html`) with 1-second animated tutorial hand, curated 3-shot Nova/Splitter chain-reaction board, 2-card Roguelite Power Draft, End Card CTA, and multi-network CTA bridge (`ExitApi.exit`, `mraid.open`, `FbPlayableAd.onCTAClick`, `dapi.openStoreUrl`).
 - [x] **`Game-002` (*Lanternbound*) Concept Selection, Story Bible & Playable HTML5 Prototype (`Games/Game-002-Prototype/`):**
   - Pitched 3 original portrait Adventure RPG concepts (*Lanternbound* 94/100, *Clockwork Courier* 89/100, *Tidebreaker's Oath* 86/100); founder delegated selection → chose **Concept #1: *LANTERNBOUND***.
   - Wrote Story Bible & GDD (`Games/Game-002-Prototype/GDD.md`) covering Chapter I (*The Bottled Dawn*), 5 interconnected rooms, 3 branching NPCs, Flame-Stance combat, 5 Lenses, 3 Charms, 3 Endings, and AdMob/Firebase hooks.

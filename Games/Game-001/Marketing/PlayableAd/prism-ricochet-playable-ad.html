@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+<meta name="ad.size" content="width=320,height=480" />
+<title>PRISM RICOCHET — Playable Ad</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    width:100%;height:100%;overflow:hidden;
+    background:#040712;color:#f8fbff;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    touch-action:none;
+  }
+  #ad-root{
+    position:relative;width:100%;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 25%,#122048 0%,#060a18 68%,#03050c 100%);
+  }
+  #stage-frame{
+    position:relative;width:100%;height:100%;
+    max-width:520px;display:flex;flex-direction:column;overflow:hidden;
+  }
+  /* Top Playable Ad HUD */
+  .top-bar{
+    position:relative;z-index:8;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:max(10px,env(safe-area-inset-top)) 12px 8px;
+    background:linear-gradient(180deg,rgba(7,12,28,.95) 0%,rgba(7,12,28,.55) 100%);
+    border-bottom:1px solid rgba(56,189,248,.16);
+  }
+  .brand-pill{display:flex;align-items:center;gap:8px;}
+  .app-icon{
+    width:32px;height:32px;border-radius:8px;
+    background:linear-gradient(135deg,#0ea5e9,#8b5cf6 55%,#f43f5e);
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;font-weight:900;color:#fff;
+    box-shadow:0 0 14px rgba(56,189,248,.45);
+  }
+  .brand-title{font-size:13px;font-weight:900;letter-spacing:.8px;line-height:1.1;}
+  .brand-sub{font-size:9px;color:#7dd3fc;font-weight:700;letter-spacing:.6px;text-transform:uppercase;}
+  .top-right{display:flex;align-items:center;gap:8px;}
+  .shots-pill{
+    padding:4px 10px;border-radius:999px;
+    background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.4);
+    font-size:11px;font-weight:800;color:#bae6fd;letter-spacing:.4px;
+  }
+  .shots-pill span{color:#fbbf24;font-size:13px;}
+  .mute-btn{
+    width:30px;height:30px;border-radius:8px;
+    border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.82);
+    color:#e2e8f0;font-size:13px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  /* Arena Canvas */
+  #arena-wrap{position:relative;flex:1;width:100%;overflow:hidden;cursor:crosshair;}
+  canvas{display:block;width:100%;height:100%;}
+
+  /* Tutorial Banner */
+  #tut-banner{
+    position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    z-index:6;pointer-events:none;
+    padding:6px 14px;border-radius:999px;
+    background:rgba(8,14,34,.88);border:1px solid rgba(56,189,248,.55);
+    color:#e0f2fe;font-size:12px;font-weight:800;letter-spacing:.5px;white-space:nowrap;
+    box-shadow:0 6px 20px rgba(0,0,0,.45);
+    transition:opacity .25s;
+  }
+  #tut-banner.hide{opacity:0;}
+
+  /* Persistent Bottom CTA Bar */
+  .cta-bar{
+    position:relative;z-index:10;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 12px max(10px,env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(10,16,36,.96),rgba(6,10,24,.99));
+    border-top:1px solid rgba(56,189,248,.22);
+  }
+  .cta-meta{display:flex;flex-direction:column;min-width:0;}
+  .cta-name{font-size:13px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cta-tag{font-size:10px;color:#94a3b8;font-weight:600;}
+  .cta-btn{
+    flex-shrink:0;padding:10px 18px;border:none;border-radius:12px;
+    background:linear-gradient(90deg,#10b981,#0ea5e9);
+    color:#fff;font-size:13px;font-weight:900;letter-spacing:.6px;cursor:pointer;
+    box-shadow:0 6px 20px rgba(14,165,233,.4);
+    animation:ctaPulse 1.8s ease-in-out infinite;
+  }
+  .cta-btn:active{transform:scale(.95);}
+  @keyframes ctaPulse{
+    0%,100%{transform:scale(1);box-shadow:0 6px 18px rgba(14,165,233,.38);}
+    50%{transform:scale(1.04);box-shadow:0 8px 26px rgba(16,185,129,.58);}
+  }
+
+  /* Modals (Power Pick & End Card) */
+  .modal{
+    position:absolute;inset:0;z-index:20;
+    background:rgba(4,7,18,.84);backdrop-filter:blur(7px);
+    display:none;align-items:center;justify-content:center;padding:18px;
+  }
+  .modal.show{display:flex;}
+  .modal-card{
+    width:100%;max-width:340px;text-align:center;
+    background:linear-gradient(160deg,#111c3d 0%,#090f24 100%);
+    border:1px solid rgba(125,211,252,.32);border-radius:20px;padding:18px 16px;
+    box-shadow:0 22px 55px rgba(0,0,0,.72);
+  }
+  .kicker{font-size:10px;font-weight:900;letter-spacing:1.4px;color:#c084fc;text-transform:uppercase;}
+  .m-title{
+    font-size:24px;font-weight:900;margin:4px 0 6px;
+    background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .m-sub{font-size:12px;color:#94a3b8;line-height:1.4;margin-bottom:14px;}
+  .pick-grid{display:flex;flex-direction:column;gap:10px;}
+  .pick-card{
+    display:flex;align-items:center;gap:12px;text-align:left;
+    padding:12px;border-radius:14px;cursor:pointer;
+    background:rgba(20,32,68,.92);border:1px solid rgba(56,189,248,.36);
+    color:#fff;transition:transform .12s,border-color .15s;
+  }
+  .pick-card:hover{border-color:#38bdf8;transform:translateY(-1px);}
+  .pick-card:active{transform:scale(.97);}
+  .pick-ic{
+    width:44px;height:44px;border-radius:12px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-size:22px;
+    background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.4);
+  }
+  .pick-name{font-size:14px;font-weight:900;}
+  .pick-desc{font-size:11px;color:#cbd5e1;margin-top:2px;line-height:1.3;}
+
+  .score-row{display:flex;justify-content:center;gap:22px;margin:10px 0 16px;}
+  .sc-box{display:flex;flex-direction:column;}
+  .sc-lbl{font-size:9px;font-weight:800;letter-spacing:1px;color:#7c93b8;text-transform:uppercase;}
+  .sc-val{font-size:24px;font-weight:900;color:#38bdf8;}
+  .sc-val.gold{color:#fbbf24;}
+  .big-cta{
+    width:100%;padding:14px 16px;border:none;border-radius:14px;
+    background:linear-gradient(90deg,#10b981,#0ea5e9);
+    color:#fff;font-size:16px;font-weight:900;letter-spacing:.7px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(14,165,233,.45);
+    animation:ctaPulse 1.7s ease-in-out infinite;
+  }
+  .replay-btn{
+    width:100%;margin-top:10px;padding:10px 14px;border-radius:12px;
+    border:1px solid rgba(148,163,184,.3);background:rgba(30,41,59,.55);
+    color:#cbd5e1;font-size:12px;font-weight:800;cursor:pointer;
+  }
+
+  /* Local Browser CTA Preview Toast */
+  #cta-toast{
+    position:absolute;bottom:68px;left:50%;transform:translateX(-50%);
+    z-index:35;padding:9px 14px;border-radius:12px;
+    background:rgba(16,185,129,.95);color:#03120c;
+    font-size:12px;font-weight:900;white-space:nowrap;
+    box-shadow:0 10px 30px rgba(0,0,0,.55);
+    opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  #cta-toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div id="ad-root">
+  <div id="stage-frame">
+    <!-- Top Playable Bar -->
+    <div class="top-bar">
+      <div class="brand-pill">
+        <div class="app-icon">◆</div>
+        <div>
+          <div class="brand-title">PRISM RICOCHET</div>
+          <div class="brand-sub">Playable Preview</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="shots-pill">SHOTS <span id="ui-shots">3</span></div>
+        <button class="mute-btn" id="btn-mute" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Interactive Arena -->
+    <div id="arena-wrap">
+      <canvas id="c"></canvas>
+      <div id="tut-banner">🎯 DRAG TO AIM AT THE NOVA CORE!</div>
+
+      <!-- Mini Roguelite Synergy Draft (After Shot 1) -->
+      <div class="modal" id="modal-power">
+        <div class="modal-card">
+          <div class="kicker">ROGUELITE SYNERGY UNLOCKED</div>
+          <div class="m-title">PICK YOUR POWER!</div>
+          <div class="m-sub">Choose an upgrade for your next mega-volley (+6 Bonus Orbs included!)</div>
+          <div class="pick-grid">
+            <button class="pick-card" id="pick-lightning">
+              <div class="pick-ic" style="border-color:#38bdf8;background:rgba(56,189,248,.18);">⚡</div>
+              <div>
+                <div class="pick-name">Chain Lightning + 6 Orbs</div>
+                <div class="pick-desc">Every hit arcs electric bolts across nearby crystals!</div>
+              </div>
+            </button>
+            <button class="pick-card" id="pick-nova">
+              <div class="pick-ic" style="border-color:#fb7185;background:rgba(244,63,94,.18);">💥</div>
+              <div>
+                <div class="pick-name">Nova Resonance + 6 Orbs</div>
+                <div class="pick-desc">Every shattered crystal detonates an explosive shockwave!</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End Card CTA -->
+      <div class="modal" id="modal-end">
+        <div class="modal-card">
+          <div class="kicker" id="end-kicker">MEGA CHAIN COMPLETE</div>
+          <div class="m-title">PRISM RICOCHET</div>
+          <div class="m-sub" id="end-sub">Stack 6 wild roguelite synergies and shatter endless neon waves!</div>
+          <div class="score-row">
+            <div class="sc-box">
+              <span class="sc-lbl">Score</span>
+              <span class="sc-val" id="end-score">0</span>
+            </div>
+            <div class="sc-box">
+              <span class="sc-lbl">Max Combo</span>
+              <span class="sc-val gold" id="end-combo">0×</span>
+            </div>
+          </div>
+          <button class="big-cta" id="btn-end-install">INSTALL FREE • GOOGLE PLAY</button>
+          <button class="replay-btn" id="btn-replay">↻ REPLAY DEMO</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Persistent Bottom Store CTA -->
+    <div class="cta-bar">
+      <div class="cta-meta">
+        <div class="cta-name">Prism Ricochet — Free</div>
+        <div class="cta-tag">★ One-Thumb Brick-Breaker × Roguelite</div>
+      </div>
+      <button class="cta-btn" id="btn-bar-install">PLAY NOW</button>
+    </div>
+
+    <div id="cta-toast">Store CTA triggered → com.projectgf.prismricochet</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. MULTI-NETWORK PLAYABLE AD CTA BRIDGE (Google Ads / MRAID / Meta / Local)
+  // =========================================================================
+  const STORE_URL = 'https://play.google.com/store/apps/details?id=com.projectgf.prismricochet';
+
+  function triggerStoreInstall(source) {
+    try {
+      // Google App Campaigns (HTML5 Playable Ads)
+      if (typeof window.ExitApi !== 'undefined' && typeof window.ExitApi.exit === 'function') {
+        window.ExitApi.exit();
+        return;
+      }
+      // Meta / Facebook Playable Ads
+      if (typeof window.FbPlayableAd !== 'undefined' && typeof window.FbPlayableAd.onCTAClick === 'function') {
+        window.FbPlayableAd.onCTAClick();
+        return;
+      }
+      // ironSource / Unity LevelPlay DAPI
+      if (typeof window.dapi !== 'undefined' && typeof window.dapi.openStoreUrl === 'function') {
+        window.dapi.openStoreUrl(STORE_URL);
+        return;
+      }
+      // MRAID 2.0 / 3.0 (Unity Ads, AppLovin, AdMob, Vungle)
+      if (typeof window.mraid !== 'undefined' && typeof window.mraid.open === 'function') {
+        window.mraid.open(STORE_URL);
+        return;
+      }
+    } catch (_) { /* fall through to preview feedback */ }
+
+    // Local browser preview feedback
+    const toast = document.getElementById('cta-toast');
+    toast.textContent = `CTA Clicked (${source}) → Google Play: com.projectgf.prismricochet`;
+    toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.classList.remove('show'), 2400);
+  }
+
+  // =========================================================================
+  // 2. PROCEDURAL PENTATONIC AUDIO (0 KB EXTERNAL FILES, UNLOCKED ON GESTURE)
+  // =========================================================================
+  const SFX = {
+    ctx: null,
+    enabled: true,
+    scale: [261.63, 311.13, 349.23, 392.0, 466.16, 523.25, 622.25, 698.46, 783.99, 932.33, 1046.5, 1244.51],
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    tone(f, d, type, vol, slide) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, now);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), now + d);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol || 0.08, now + 0.007);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(now); o.stop(now + d + 0.015);
+    },
+    hit(c) { const f = this.scale[c % this.scale.length]; this.tone(f, 0.08, 'triangle', 0.07, f * 1.05); },
+    shatter(c) { const f = this.scale[(c + 2) % this.scale.length]; this.tone(f, 0.15, 'sine', 0.11, f * 1.48); },
+    nova() { this.tone(145, 0.3, 'sawtooth', 0.12, 38); this.tone(420, 0.2, 'triangle', 0.08, 120); },
+    split() { this.tone(784, 0.1, 'sine', 0.08, 1175); },
+    bolt() { this.tone(960, 0.08, 'sawtooth', 0.05, 320); },
+    pickup() { this.tone(523.25, 0.11, 'sine', 0.09, 783.99); },
+    fanfare() { [523.25, 622.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.09), i * 60)); }
+  };
+
+  // =========================================================================
+  // 3. PLAYABLE AD GAME STATE (CURATED 3-SHOT HIGH-DOPAMINE SHOWCASE)
+  // =========================================================================
+  const COLS = 7, ROWS = 8;
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const wrap = document.getElementById('arena-wrap');
+  const uiShots = document.getElementById('ui-shots');
+  const tutBanner = document.getElementById('tut-banner');
+  const modalPower = document.getElementById('modal-power');
+  const modalEnd = document.getElementById('modal-end');
+
+  let W = 360, H = 560, DPR = 1;
+  let padX = 10, padTop = 44, cellW = 48, cellH = 46, launchY = 500, ballR = 6.5;
+
+  const S = {
+    phase: 'AIM', // AIM | FIRING | POWER | END
+    shotsLeft: 3,
+    orbCount: 8,
+    power: null, // 'lightning' | 'nova'
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    launchX: 180,
+    nextLaunchX: null,
+    aiming: false,
+    aimAngle: -Math.PI * 0.36,
+    pointerStart: null,
+    hasInteracted: false,
+    blocks: [],
+    balls: [],
+    particles: [],
+    bolts: [],
+    rings: [],
+    floats: [],
+    launchQueue: 0,
+    launchCd: 0,
+    turnTime: 0,
+    shake: 0,
+    hitStop: 0
+  };
+
+  function resize() {
+    const r = wrap.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(240, Math.floor(r.width));
+    H = Math.max(300, Math.floor(r.height));
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    padX = Math.max(8, Math.floor(W * 0.03));
+    padTop = 42;
+    cellW = (W - padX * 2) / COLS;
+    cellH = Math.min(cellW * 0.92, (H - padTop - 44) / ROWS);
+    launchY = padTop + cellH * ROWS + 14;
+    ballR = Math.max(5.5, Math.min(8, cellW * 0.145));
+    if (S.launchX < padX + ballR || S.launchX > W - padX - ballR) S.launchX = W * 0.5;
+  }
+  window.addEventListener('resize', resize);
+
+  function cellRect(col, row) {
+    const ins = 3;
+    return {
+      x: padX + col * cellW + ins,
+      y: padTop + row * cellH + ins,
+      w: cellW - ins * 2,
+      h: cellH - ins * 2,
+      cx: padX + (col + 0.5) * cellW,
+      cy: padTop + (row + 0.5) * cellH
+    };
+  }
+
+  function palette(hp, kind) {
+    if (kind === 'nova') return { fill: '#f43f5e', border: '#fda4af', glow: 'rgba(244,63,94,.6)' };
+    if (kind === 'splitter') return { fill: '#a855f7', border: '#e9d5ff', glow: 'rgba(168,85,247,.6)' };
+    if (hp <= 4) return { fill: '#0ea5e9', border: '#7dd3fc', glow: 'rgba(14,165,233,.45)' };
+    if (hp <= 9) return { fill: '#10b981', border: '#6ee7b7', glow: 'rgba(16,185,129,.45)' };
+    if (hp <= 15) return { fill: '#f59e0b', border: '#fde68a', glow: 'rgba(245,158,11,.48)' };
+    return { fill: '#ec4899', border: '#f9a8d4', glow: 'rgba(236,72,153,.52)' };
+  }
+
+  function burst(x, y, color, count, speed) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.35 + Math.random() * 0.85) * speed;
+      S.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35 + Math.random() * 0.25, max: 0.6, color, sz: 2.2 + Math.random() * 3 });
+    }
+    if (S.particles.length > 220) S.particles.splice(0, S.particles.length - 220);
+  }
+
+  function popText(x, y, text, color) {
+    S.floats.push({ x, y, text, color: color || '#fff', life: 0.85 });
+  }
+
+  // Curated symmetric formation engineered for an instant satisfying chain reaction!
+  function buildShowcaseBoard() {
+    S.blocks = [];
+    const layout = [
+      // row, col, hp, kind
+      [1, 1, 10, 'normal'], [1, 2, 12, 'normal'], [1, 3, 8, 'nova'], [1, 4, 12, 'normal'], [1, 5, 10, 'normal'],
+      [2, 0, 8, 'normal'],  [2, 1, 6, 'splitter'],[2, 2, 9, 'normal'], [2, 3, 14, 'normal'], [2, 4, 9, 'normal'], [2, 5, 6, 'splitter'], [2, 6, 8, 'normal'],
+      [3, 1, 7, 'normal'],  [3, 2, 5, 'nova'],    [3, 3, 10, 'normal'],[3, 4, 5, 'nova'],   [3, 5, 7, 'normal'],
+      [4, 2, 4, 'normal'],  [4, 3, 1, 'pickup'],  [4, 4, 4, 'normal']
+    ];
+    for (const [row, col, hp, kind] of layout) {
+      S.blocks.push({ col, row, yAnim: row - 0.6, hp, maxHp: hp, kind, flash: 0, pop: 0 });
+    }
+  }
+
+  function resetPlayable() {
+    S.phase = 'AIM';
+    S.shotsLeft = 3;
+    S.orbCount = 8;
+    S.power = null;
+    S.score = 0;
+    S.combo = 0;
+    S.maxCombo = 0;
+    S.launchX = W * 0.5;
+    S.nextLaunchX = null;
+    S.aiming = false;
+    S.hasInteracted = false;
+    S.balls = [];
+    S.particles = [];
+    S.bolts = [];
+    S.rings = [];
+    S.floats = [];
+    S.shake = 0;
+    S.hitStop = 0;
+
+    buildShowcaseBoard();
+    uiShots.textContent = '3';
+    tutBanner.textContent = '🎯 DRAG TO AIM AT THE NOVA CORE!';
+    tutBanner.classList.remove('hide');
+    modalPower.classList.remove('show');
+    modalEnd.classList.remove('show');
+  }
+
+  function damageBlock(b, dmg, srcBall) {
+    if (b.hp <= 0) return;
+    b.hp -= dmg;
+    b.flash = 1;
+    b.pop = 0.25;
+    S.combo++;
+    if (S.combo > S.maxCombo) S.maxCombo = S.combo;
+    S.score += dmg * (10 + Math.floor(S.combo / 4) * 5);
+
+    const r = cellRect(b.col, b.row);
+    const pal = palette(Math.max(1, b.hp + dmg), b.kind);
+
+    if (b.kind === 'splitter' && srcBall && !srcBall.ghost && S.balls.length < 70) {
+      SFX.split();
+      const ang = Math.atan2(srcBall.vy, srcBall.vx) + (Math.random() < 0.5 ? 0.35 : -0.35);
+      const sp = Math.hypot(srcBall.vx, srcBall.vy);
+      S.balls.push({ x: srcBall.x, y: srcBall.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, ghost: true, active: true, trail: [] });
+      S.rings.push({ x: r.cx, y: r.cy, r: 6, maxR: cellW * 0.95, life: 0.28, color: '#c084fc' });
+      popText(r.cx, r.cy - 10, 'SPLIT!', '#e9d5ff');
+    }
+
+    if (S.power === 'lightning' && srcBall && Math.random() < 0.42) {
+      const others = S.blocks.filter(o => o !== b && o.hp > 0 && o.kind !== 'pickup');
+      others.sort((a, c) => {
+        const ra = cellRect(a.col, a.row), rc = cellRect(c.col, c.row);
+        return Math.hypot(ra.cx - r.cx, ra.cy - r.cy) - Math.hypot(rc.cx - r.cx, rc.cy - r.cy);
+      });
+      const targets = others.slice(0, 2);
+      if (targets.length) {
+        SFX.bolt();
+        for (const t of targets) {
+          const rt = cellRect(t.col, t.row);
+          S.bolts.push({ x1: r.cx, y1: r.cy, x2: rt.cx, y2: rt.cy, life: 0.18 });
+          damageBlock(t, 2, null);
+        }
+      }
+    }
+
+    if (b.hp <= 0) {
+      SFX.shatter(S.combo);
+      burst(r.cx, r.cy, pal.fill, 14, 190);
+      S.rings.push({ x: r.cx, y: r.cy, r: 6, maxR: cellW * 0.9, life: 0.25, color: pal.border });
+      S.shake = Math.min(9, S.shake + 2.6);
+      S.hitStop = 0.012;
+
+      if (b.kind === 'nova' || S.power === 'nova') {
+        const blast = b.kind === 'nova' ? 6 : 3;
+        if (b.kind === 'nova') {
+          SFX.nova();
+          S.shake = 11;
+          S.rings.push({ x: r.cx, y: r.cy, r: 10, maxR: cellW * 2.0, life: 0.36, color: '#fb7185' });
+          popText(r.cx, r.cy, 'NOVA BLAST!', '#fda4af');
+        } else {
+          S.rings.push({ x: r.cx, y: r.cy, r: 6, maxR: cellW * 1.4, life: 0.28, color: '#fb7185' });
+        }
+        const adj = S.blocks.filter(o => o !== b && o.hp > 0 && o.kind !== 'pickup' && Math.abs(o.col - b.col) <= 1 && Math.abs(o.row - b.row) <= 1);
+        for (const n of adj) damageBlock(n, blast, null);
+      }
+    } else {
+      SFX.hit(S.combo);
+      burst(r.cx, r.cy, pal.border, 4, 95);
+    }
+  }
+
+  function fireVolley() {
+    SFX.unlock();
+    S.phase = 'FIRING';
+    S.shotsLeft--;
+    uiShots.textContent = String(Math.max(0, S.shotsLeft));
+    S.launchQueue = S.orbCount;
+    S.launchCd = 0;
+    S.nextLaunchX = null;
+    S.combo = 0;
+    S.turnTime = 0;
+    tutBanner.classList.add('hide');
+  }
+
+  function finishTurn() {
+    S.balls = [];
+    S.blocks = S.blocks.filter(b => b.hp > 0);
+    if (S.nextLaunchX !== null) {
+      S.launchX = Math.max(padX + ballR + 6, Math.min(W - padX - ballR - 6, S.nextLaunchX));
+    }
+
+    const remainingCrystals = S.blocks.filter(b => b.kind !== 'pickup').length;
+    if (remainingCrystals === 0 || S.shotsLeft <= 0) {
+      openEndCard(remainingCrystals === 0);
+      return;
+    }
+
+    // Drop remaining blocks slightly and spawn a fresh top highlight row
+    for (const b of S.blocks) b.row += 1;
+
+    // After Shot 1 (2 shots left), show the punchy 2-card Roguelite Power Draft!
+    if (S.shotsLeft === 2 && !S.power) {
+      S.phase = 'POWER';
+      SFX.fanfare();
+      modalPower.classList.add('show');
+    } else {
+      S.phase = 'AIM';
+      tutBanner.textContent = S.shotsLeft === 1 ? '🔥 FINAL MEGA VOLLEY!' : '⚡ UNLEASH YOUR UPGRADED SWARM!';
+      tutBanner.classList.remove('hide');
+    }
+  }
+
+  function openEndCard(cleared) {
+    S.phase = 'END';
+    SFX.fanfare();
+    document.getElementById('end-kicker').textContent = cleared ? 'BOARD SHATTERED!' : 'DEMO COMPLETE';
+    document.getElementById('end-sub').textContent = cleared
+      ? 'Incredible ricochet! Ready for endless waves & 6 stackable synergies?'
+      : 'Love the chain reactions? Install free to unlock all 6 roguelite synergies!';
+    document.getElementById('end-score').textContent = S.score.toLocaleString();
+    document.getElementById('end-combo').textContent = `${S.maxCombo}×`;
+    modalEnd.classList.add('show');
+  }
+
+  function update(dt) {
+    if (S.hitStop > 0) { S.hitStop -= dt; return; }
+
+    for (const b of S.blocks) {
+      b.yAnim += (b.row - b.yAnim) * Math.min(1, dt * 14);
+      if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 7);
+      if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 2.4);
+    }
+    if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 28);
+
+    for (let i = S.particles.length - 1; i >= 0; i--) {
+      const p = S.particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt;
+      if (p.life <= 0) S.particles.splice(i, 1);
+    }
+    for (let i = S.bolts.length - 1; i >= 0; i--) { S.bolts[i].life -= dt; if (S.bolts[i].life <= 0) S.bolts.splice(i, 1); }
+    for (let i = S.rings.length - 1; i >= 0; i--) {
+      const rg = S.rings[i]; rg.life -= dt; rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 15);
+      if (rg.life <= 0) S.rings.splice(i, 1);
+    }
+    for (let i = S.floats.length - 1; i >= 0; i--) {
+      const f = S.floats[i]; f.y -= 40 * dt; f.life -= dt;
+      if (f.life <= 0) S.floats.splice(i, 1);
+    }
+
+    if (S.phase !== 'FIRING') return;
+
+    S.turnTime += dt;
+    const speedMult = S.turnTime > 4.2 ? 2.1 : 1.15;
+    const effDt = dt * speedMult;
+    if (S.turnTime > 8.5) { finishTurn(); return; }
+
+    const orbSpeed = Math.max(560, H * 1.18);
+    if (S.launchQueue > 0) {
+      S.launchCd -= effDt;
+      while (S.launchQueue > 0 && S.launchCd <= 0) {
+        S.launchQueue--;
+        S.launchCd += 0.048;
+        S.balls.push({
+          x: S.launchX, y: launchY,
+          vx: Math.cos(S.aimAngle) * orbSpeed,
+          vy: Math.sin(S.aimAngle) * orbSpeed,
+          ghost: false, active: true, trail: []
+        });
+      }
+    }
+
+    const SUB = 4, subDt = effDt / SUB;
+    for (let s = 0; s < SUB; s++) {
+      for (const ball of S.balls) {
+        if (!ball.active) continue;
+        ball.x += ball.vx * subDt;
+        ball.y += ball.vy * subDt;
+
+        if (ball.x - ballR < padX) { ball.x = padX + ballR; ball.vx = Math.abs(ball.vx); }
+        else if (ball.x + ballR > W - padX) { ball.x = W - padX - ballR; ball.vx = -Math.abs(ball.vx); }
+        if (ball.y - ballR < padTop) { ball.y = padTop + ballR; ball.vy = Math.abs(ball.vy); }
+
+        if (ball.y > launchY + 4 && ball.vy > 0) {
+          ball.active = false;
+          if (!ball.ghost && S.nextLaunchX === null) S.nextLaunchX = ball.x;
+          continue;
+        }
+
+        for (const b of S.blocks) {
+          if (b.hp <= 0) continue;
+          const r = cellRect(b.col, b.row);
+          if (b.kind === 'pickup') {
+            if (Math.hypot(ball.x - r.cx, ball.y - r.cy) < ballR + Math.min(r.w, r.h) * 0.34) {
+              b.hp = 0; S.orbCount += 4; SFX.pickup();
+              burst(r.cx, r.cy, '#34d399', 12, 140);
+              popText(r.cx, r.cy, '+4 ORBS!', '#34d399');
+            }
+            continue;
+          }
+          const cx = Math.max(r.x, Math.min(ball.x, r.x + r.w));
+          const cy = Math.max(r.y, Math.min(ball.y, r.y + r.h));
+          const dx = ball.x - cx, dy = ball.y - cy, d2 = dx * dx + dy * dy;
+          if (d2 < ballR * ballR) {
+            const dist = Math.sqrt(d2) || 0.001;
+            const nx = dx / dist, ny = dy / dist;
+            ball.x = cx + nx * (ballR + 0.5);
+            ball.y = cy + ny * (ballR + 0.5);
+            if (Math.abs(nx) > Math.abs(ny)) ball.vx = Math.abs(ball.vx) * (nx >= 0 ? 1 : -1);
+            else ball.vy = Math.abs(ball.vy) * (ny >= 0 ? 1 : -1);
+            damageBlock(b, 1, ball);
+            break;
+          }
+        }
+      }
+    }
+
+    for (const ball of S.balls) {
+      if (!ball.active) continue;
+      ball.trail.push({ x: ball.x, y: ball.y });
+      if (ball.trail.length > 7) ball.trail.shift();
+    }
+
+    S.blocks = S.blocks.filter(b => b.hp > 0);
+    if (S.launchQueue <= 0 && !S.balls.some(b => b.active)) finishTurn();
+  }
+
+  function traceRay(angle) {
+    const pts = [{ x: S.launchX, y: launchY }];
+    let x = S.launchX, y = launchY, dx = Math.cos(angle), dy = Math.sin(angle), bounces = 0;
+    for (let i = 0; i < 200; i++) {
+      x += dx * 4.2; y += dy * 4.2;
+      if (x - ballR < padX) { x = padX + ballR; dx = Math.abs(dx); pts.push({ x, y }); bounces++; }
+      else if (x + ballR > W - padX) { x = W - padX - ballR; dx = -Math.abs(dx); pts.push({ x, y }); bounces++; }
+      if (y - ballR < padTop) { y = padTop + ballR; dy = Math.abs(dy); pts.push({ x, y }); bounces++; }
+      let hit = false;
+      for (const b of S.blocks) {
+        if (b.kind === 'pickup' || b.hp <= 0) continue;
+        const r = cellRect(b.col, b.row);
+        if (x + ballR > r.x && x - ballR < r.x + r.w && y + ballR > r.y && y - ballR < r.y + r.h) { hit = true; break; }
+      }
+      if (hit || bounces >= 2 || y > launchY) { pts.push({ x, y }); break; }
+    }
+    return pts;
+  }
+
+  function roundRect(x, y, w, h, rad) {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y); ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad); ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad); ctx.closePath();
+  }
+
+  function render(now) {
+    ctx.save();
+    if (S.shake > 0.2) ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
+
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a1129'); bg.addColorStop(1, '#050814');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Arena rails
+    ctx.strokeStyle = 'rgba(56,189,248,.18)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padX, padTop); ctx.lineTo(padX, launchY);
+    ctx.moveTo(W - padX, padTop); ctx.lineTo(W - padX, launchY);
+    ctx.moveTo(padX, padTop); ctx.lineTo(W - padX, padTop);
+    ctx.stroke();
+
+    // Blocks & Pickup
+    for (const b of S.blocks) {
+      const r = cellRect(b.col, b.yAnim);
+      if (b.kind === 'pickup') {
+        const rr = Math.min(r.w, r.h) * (0.28 + 0.04 * Math.sin(now * 0.008));
+        ctx.save();
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.6; ctx.shadowColor = '#10b981'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(r.cx, r.cy, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#a7f3d0'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('+4', r.cx, r.cy);
+        ctx.restore();
+        continue;
+      }
+      const pal = palette(b.hp, b.kind);
+      const pop = 1 + b.pop * 0.22;
+      const bw = r.w * pop, bh = r.h * pop, bx = r.cx - bw / 2, by = r.cy - bh / 2;
+
+      ctx.save();
+      ctx.shadowColor = pal.glow; ctx.shadowBlur = b.flash > 0 ? 18 : 10;
+      roundRect(bx, by, bw, bh, 8);
+      ctx.fillStyle = b.flash > 0.3 ? '#fff' : pal.fill; ctx.fill();
+      roundRect(bx + 2, by + 2, bw - 4, bh * 0.4, 6);
+      ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill();
+      roundRect(bx, by, bw, bh, 8);
+      ctx.strokeStyle = pal.border; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.restore();
+
+      if (b.kind === 'nova' || b.kind === 'splitter') {
+        ctx.fillStyle = '#fff'; ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(b.kind === 'nova' ? '💥' : '💎', r.cx, by + 12);
+      }
+      ctx.fillStyle = b.flash > 0.3 ? '#0f172a' : '#fff';
+      ctx.font = '800 14px -apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(b.hp), r.cx, r.cy + (b.kind === 'normal' ? 1 : 6));
+    }
+
+    // Predictive Aim Laser (Active drag OR animated idle demo sweep before first touch!)
+    const showIdleDemo = S.phase === 'AIM' && !S.hasInteracted && !S.aiming;
+    if (S.phase === 'AIM' && (S.aiming || showIdleDemo)) {
+      const previewAngle = showIdleDemo ? (-Math.PI * 0.5 + Math.sin(now * 0.0024) * 0.55) : S.aimAngle;
+      const pts = traceRay(previewAngle);
+      ctx.save();
+      ctx.strokeStyle = showIdleDemo ? 'rgba(125,211,252,.55)' : 'rgba(125,211,252,.92)';
+      ctx.lineWidth = 2.6; ctx.setLineDash([6, 7]); ctx.lineDashOffset = -(now * 0.045);
+      ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 10;
+      ctx.beginPath();
+      pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      const last = pts[pts.length - 1];
+      ctx.setLineDash([]); ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(last.x, last.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Animated tutorial pointer hand before first gesture
+      if (showIdleDemo) {
+        const hx = W * 0.5 + Math.sin(now * 0.0024) * (W * 0.24);
+        const hy = launchY - 76 + Math.cos(now * 0.0048) * 8;
+        ctx.save();
+        ctx.font = '28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8;
+        ctx.fillText('👆', hx, hy);
+        ctx.restore();
+      }
+    }
+
+    // Launcher Orb
+    if (S.phase === 'AIM' || S.launchQueue > 0) {
+      ctx.save();
+      ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14; ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(S.launchX, launchY, ballR + 1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(56,189,248,.55)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(S.launchX, launchY, ballR + 5 + Math.sin(now * 0.006) * 1.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#7dd3fc'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`×${S.phase === 'FIRING' ? S.launchQueue : S.orbCount}`, S.launchX, launchY + 18);
+    }
+
+    // Rings & Bolts
+    for (const rg of S.rings) {
+      ctx.save(); ctx.strokeStyle = rg.color; ctx.globalAlpha = Math.max(0, rg.life * 3); ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    for (const b of S.bolts) {
+      ctx.save(); ctx.strokeStyle = '#7dd3fc'; ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12;
+      ctx.lineWidth = 2.6; ctx.globalAlpha = Math.min(1, b.life * 6);
+      ctx.beginPath(); ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo((b.x1 + b.x2) / 2 + (Math.random() - 0.5) * 18, (b.y1 + b.y2) / 2 + (Math.random() - 0.5) * 18);
+      ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.restore();
+    }
+
+    // Balls & Trails
+    for (const ball of S.balls) {
+      if (!ball.active) continue;
+      for (let i = 0; i < ball.trail.length; i++) {
+        const tp = ball.trail[i], frac = (i + 1) / ball.trail.length;
+        ctx.fillStyle = ball.ghost ? `rgba(192,132,252,${frac * 0.45})` : `rgba(56,189,248,${frac * 0.45})`;
+        ctx.beginPath(); ctx.arc(tp.x, tp.y, ballR * frac * 0.85, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.save();
+      ctx.shadowColor = ball.ghost ? '#c084fc' : '#38bdf8'; ctx.shadowBlur = 12;
+      ctx.fillStyle = ball.ghost ? '#f3e8ff' : '#fff';
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, ballR, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Particles & Floating Callouts
+    for (const p of S.particles) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz); ctx.restore();
+    }
+    for (const f of S.floats) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillStyle = f.color;
+      ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y); ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 4. INPUT & AD CONTROLS
+  // =========================================================================
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function updateAim(pos) {
+    let dx = pos.x - S.launchX, dy = pos.y - launchY;
+    if (dy > 14 && S.pointerStart) { dx = S.pointerStart.x - pos.x; dy = S.pointerStart.y - pos.y; }
+    if (Math.hypot(dx, dy) < 8) return;
+    let a = Math.atan2(dy, dx);
+    const minR = -Math.PI + 0.18, maxR = -0.18;
+    if (a > 0) a = a < Math.PI / 2 ? maxR : minR;
+    S.aimAngle = Math.max(minR, Math.min(maxR, a));
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (S.phase !== 'AIM') return;
+    SFX.unlock();
+    S.hasInteracted = true;
+    canvas.setPointerCapture(e.pointerId);
+    const p = getPos(e);
+    S.aiming = true; S.pointerStart = p;
+    updateAim(p);
+  });
+  canvas.addEventListener('pointermove', (e) => { if (S.aiming && S.phase === 'AIM') updateAim(getPos(e)); });
+  canvas.addEventListener('pointerup', () => { if (!S.aiming || S.phase !== 'AIM') return; S.aiming = false; fireVolley(); });
+  canvas.addEventListener('pointercancel', () => { S.aiming = false; });
+
+  function selectPower(id) {
+    SFX.pickup();
+    S.power = id;
+    S.orbCount += 6;
+    modalPower.classList.remove('show');
+    S.phase = 'AIM';
+    popText(S.launchX, launchY - 26, '+6 BONUS ORBS!', '#34d399');
+    tutBanner.textContent = id === 'lightning' ? '⚡ AIM & WATCH THE LIGHTNING ARC!' : '💥 AIM & DETONATE THE BOARD!';
+    tutBanner.classList.remove('hide');
+  }
+
+  document.getElementById('pick-lightning').onclick = () => selectPower('lightning');
+  document.getElementById('pick-nova').onclick = () => selectPower('nova');
+  document.getElementById('btn-bar-install').onclick = () => triggerStoreInstall('persistent_bar');
+  document.getElementById('btn-end-install').onclick = () => triggerStoreInstall('end_card');
+  document.getElementById('btn-replay').onclick = resetPlayable;
+  document.getElementById('btn-mute').onclick = (e) => {
+    SFX.enabled = !SFX.enabled;
+    e.currentTarget.textContent = SFX.enabled ? '🔊' : '🔇';
+  };
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render(now);
+    requestAnimationFrame(loop);
+  }
+
+  function startAd() {
+    resize();
+    resetPlayable();
+    requestAnimationFrame(loop);
+  }
+
+  // MRAID readiness hook when embedded inside other mobile games
+  if (typeof window.mraid !== 'undefined' && window.mraid.getState && window.mraid.getState() === 'loading') {
+    window.mraid.addEventListener('ready', startAd);
+  } else {
+    startAd();
+  }
+})();
+</script>
+</body>
+</html>
